@@ -30,3 +30,8 @@ dotnet publish src/Golda/Golda.csproj -c Release -r win-x64 --self-contained tru
 ```
 
 The GitHub Actions workflow additionally downloads the official PresentMon command-line capture tool and verifies its SHA-256 checksum before packaging it.
+
+
+## STALZONE network diagnostics
+
+The STALZONE tab can automatically look for a running STALZONE/STALCRAFT process, list its local UDP ports and established TCP peers, and continuously measure ICMP latency to the default gateway and a public connectivity target. Windows' standard UDP socket table exposes local UDP endpoints, not the remote peer; therefore Golda does not label an arbitrary address as the game server or claim that ICMP measurements represent hit registration. This diagnostics feature does not modify game packets, memory, or anti-cheat-sensitive components.
