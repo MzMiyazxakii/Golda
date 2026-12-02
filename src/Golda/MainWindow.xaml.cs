@@ -34,182 +34,172 @@ public partial class MainWindow : Window
 
     private GameEntry? SelectedGame => GameSelector.SelectedItem as GameEntry;
 
-    private async void DetectServer_Click(object sender, RoutedEventArgs e)
+    private async void StalzoneStart_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedGame is null)
-        {
-            PingStatusText.Text = "Сначала выбери STALZONE в списке игр на вкладке «Оптимизатор».";
+        if (_pingCancellation is { IsCancellationRequested: false })
             return;
-        }
 
-        DetectServerButton.IsEnabled = false;
-        PingStatusText.Text = "Ищу активные подключения STALZONE…";
-        PingDetailsText.Text = "Игра должна быть запущена и подключена к серверу.";
+        _pingCancellation = new CancellationTokenSource();
+        var token = _pingCancellation.Token;
+        StalzoneStartButton.IsEnabled = false;
+        StalzoneStopButton.IsEnabled = true;
+        StalzoneStatusText.Text = "Ищу запущенный процесс STALZONE…";
+        var gateway = GetDefaultGateway();
+        var gatewaySamples = new List<double>();
+        var internetSamples = new List<double>();
+        var gatewayLoss = 0;
+        var internetLoss = 0;
+        using var ping = new Ping();
+
         try
         {
-            var processIds = FindProcesses(SelectedGame.ProcessName).Select(p =>
+            while (!token.IsCancellationRequested)
             {
-                using (p) return p.Id;
-            }).ToHashSet();
+                var game = FindStalzoneProcess();
+                if (game is null)
+                {
+                    StalzoneProcessText.Text = "STALZONE не обнаружена. Запусти игру и подключись к серверу.";
+                    StalzoneStatusText.Text = "Ожидание процесса игры.";
+                    StalzoneDetailsText.Text = "Автопоиск проверяет имя процесса и путь к исполняемому файлу. Выбор Discord в основном списке не влияет на эту вкладку.";
+                }
+                else
+                {
+                    using (game)
+                    {
+                        StalzoneProcessText.Text = $"Найдена игра: {game.ProcessName}.exe · PID {game.Id}";
+                        var network = await Task.Run(() => ReadProcessNetworkInfo(game.Id), token);
+                        StalzoneNetworkText.Text = $"UDP-порты: {network.UdpPorts.Count} · TCP-узлы: {network.TcpPeers.Count}";
+                        var udp = network.UdpPorts.Count == 0 ? "не обнаружены" : string.Join(", ", network.UdpPorts.Take(12));
+                        var tcp = network.TcpPeers.Count == 0 ? "нет активных TCP-сессий" : string.Join(", ", network.TcpPeers.Take(8));
+                        StalzoneDetailsText.Text = $"Локальные UDP-порты процесса: {udp}. Удалённые TCP-адреса: {tcp}. UDP-адрес сервера не раскрывается таблицей UDP-сокетов Windows.";
+                        StalzoneStatusText.Text = "Игра обнаружена. Проверяю локальную сеть и доступность интернета; это не измерение серверного хитрега.";
+                    }
+                }
 
-            if (processIds.Count == 0)
-            {
-                PingStatusText.Text = "STALZONE не запущена.";
-                PingDetailsText.Text = "Запусти игру, зайди на сервер и повтори автоопределение.";
-                return;
-            }
+                if (gateway is not null)
+                {
+                    var gw = await SendPingSafe(ping, gateway, token);
+                    if (gw.HasValue) gatewaySamples.Add(gw.Value); else gatewayLoss++;
+                    GatewayPingText.Text = gatewaySamples.Count == 0 ? "нет ответа" : $"{gatewaySamples.Average():0} ms";
+                }
+                else GatewayPingText.Text = "нет шлюза";
 
-            var candidates = await Task.Run(() => FindTcpRemoteAddresses(processIds));
-            if (candidates.Count == 1)
-            {
-                PingHostBox.Text = candidates[0];
-                PingStatusText.Text = "Найден удалённый адрес TCP-подключения. Проверь, что это игровой сервер.";
-                PingDetailsText.Text = "Адрес подставлен автоматически. Нажми «НАЧАТЬ ТЕСТ». Если игра использует UDP, этот адрес может быть служебным, а не игровым.";
-            }
-            else if (candidates.Count > 1)
-            {
-                PingHostBox.Text = candidates[0];
-                PingStatusText.Text = $"Найдено TCP-адресов: {candidates.Count}. Подставлен первый кандидат.";
-                PingDetailsText.Text = "В списке могут быть сервер авторизации, голосовой чат и игровой узел. Проверка не гарантирует, что выбран именно игровой сервер.";
-            }
-            else
-            {
-                PingStatusText.Text = "Игровой сервер автоматически не найден.";
-                PingDetailsText.Text = "Похоже, игра использует UDP или не имеет активных TCP-подключений. Windows не показывает удалённый адрес UDP-сервера через обычный netstat; не буду подставлять случайный IP.";
+                var internet = await SendPingSafe(ping, "1.1.1.1", token);
+                if (internet.HasValue) internetSamples.Add(internet.Value); else internetLoss++;
+                InternetPingText.Text = internetSamples.Count == 0 ? "нет ответа" : $"{internetSamples.Average():0} ms";
+
+                var total = internetSamples.Count + internetLoss;
+                var jitter = internetSamples.Count > 1
+                    ? internetSamples.Zip(internetSamples.Skip(1), (left, right) => Math.Abs(right - left)).Average()
+                    : 0;
+                NetworkQualityText.Text = $"{jitter:0.0} ms / {(total == 0 ? 0 : internetLoss * 100.0 / total):0.0}%";
+                await Task.Delay(1000, token);
             }
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            PingStatusText.Text = "Не удалось просканировать подключения STALZONE.";
-            PingDetailsText.Text = ex.Message;
+            StalzoneStatusText.Text = "Ошибка мониторинга.";
+            StalzoneDetailsText.Text = ex.Message;
         }
         finally
         {
-            DetectServerButton.IsEnabled = true;
+            StalzoneStartButton.IsEnabled = true;
+            StalzoneStopButton.IsEnabled = false;
+            if (StalzoneStatusText.Text.StartsWith("Игра обнаружена", StringComparison.Ordinal))
+                StalzoneStatusText.Text = "Мониторинг остановлен.";
         }
     }
 
-    private static List<string> FindTcpRemoteAddresses(HashSet<int> processIds)
+    private void StalzoneStop_Click(object sender, RoutedEventArgs e)
     {
-        var start = new ProcessStartInfo("netstat", "-ano -p tcp")
+        _pingCancellation?.Cancel();
+        StalzoneStopButton.IsEnabled = false;
+    }
+
+    private static async Task<double?> SendPingSafe(Ping ping, string host, CancellationToken token)
+    {
+        try
         {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
+            var reply = await ping.SendPingAsync(host, 900).WaitAsync(token);
+            return reply.Status == IPStatus.Success ? reply.RoundtripTime : null;
+        }
+        catch (OperationCanceledException) { throw; }
+        catch { return null; }
+    }
+
+    private static string? GetDefaultGateway()
+    {
+        try
+        {
+            return NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+                .SelectMany(n => n.GetIPProperties().GatewayAddresses)
+                .Select(g => g.Address)
+                .FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !System.Net.IPAddress.IsLoopback(a))
+                ?.ToString();
+        }
+        catch { return null; }
+    }
+
+    private static Process? FindStalzoneProcess()
+    {
+        foreach (var process in Process.GetProcesses())
+        {
+            try
+            {
+                var name = process.ProcessName;
+                var path = process.MainModule?.FileName ?? "";
+                if (name.Contains("stalzone", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("stalcraft", StringComparison.OrdinalIgnoreCase) ||
+                    path.Contains("STALZONE", StringComparison.OrdinalIgnoreCase) ||
+                    path.Contains("STALCRAFT", StringComparison.OrdinalIgnoreCase))
+                    return process;
+            }
+            catch { }
+            process.Dispose();
+        }
+        return null;
+    }
+
+    private static (List<string> UdpPorts, List<string> TcpPeers) ReadProcessNetworkInfo(int processId)
+    {
+        var udpPorts = new List<string>();
+        var tcpPeers = new List<string>();
+        var start = new ProcessStartInfo("netstat", "-ano")
+        {
+            UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardOutput = true, RedirectStandardError = true
         };
         using var command = Process.Start(start);
-        if (command is null) return [];
+        if (command is null) return (udpPorts, tcpPeers);
         var output = command.StandardOutput.ReadToEnd();
-        command.WaitForExit(3000);
+        command.WaitForExit(4000);
 
-        var addresses = new List<string>();
         foreach (var line in output.Split(new[] { (char)13, (char)10 }, StringSplitOptions.RemoveEmptyEntries))
         {
             var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length < 5 || !parts[0].Equals("TCP", StringComparison.OrdinalIgnoreCase) ||
-                !parts[3].Equals("ESTABLISHED", StringComparison.OrdinalIgnoreCase) ||
-                !int.TryParse(parts[^1], out var pid) || !processIds.Contains(pid))
+            if (parts.Length < 4 || !int.TryParse(parts[^1], out var pid) || pid != processId)
                 continue;
 
-            var endpoint = parts[2];
-            var separator = endpoint.LastIndexOf(':');
-            if (separator <= 0) continue;
-            var address = endpoint[..separator].Trim('[', ']');
-            if (address is "*" or "0.0.0.0" or "::" or "::1" or "127.0.0.1") continue;
-            if (System.Net.IPAddress.TryParse(address, out _) && !addresses.Contains(address))
-                addresses.Add(address);
-        }
-        return addresses;
-    }
-
-    private async void PingStart_Click(object sender, RoutedEventArgs e)
-    {
-        var host = PingHostBox.Text.Trim();
-        if (string.IsNullOrWhiteSpace(host))
-        {
-            PingStatusText.Text = "Сначала укажи IP-адрес или доменное имя сервера.";
-            return;
-        }
-
-        _pingCancellation?.Cancel();
-        _pingCancellation = new CancellationTokenSource();
-        var token = _pingCancellation.Token;
-        PingStartButton.IsEnabled = false;
-        PingStopButton.IsEnabled = true;
-        PingStatusText.Text = $"Проверка {host}…";
-        PingDetailsText.Text = "Выполняется 30 ICMP-проверок. Не закрывай вкладку до завершения.";
-        PingAverageText.Text = "—";
-        PingJitterText.Text = "—";
-        PingLossText.Text = "—";
-
-        var samples = new List<double>();
-        var lost = 0;
-        try
-        {
-            using var ping = new Ping();
-            for (var i = 0; i < 30 && !token.IsCancellationRequested; i++)
+            if (parts[0].Equals("UDP", StringComparison.OrdinalIgnoreCase))
             {
-                try
+                var endpoint = parts[1];
+                var separator = endpoint.LastIndexOf(':');
+                if (separator >= 0)
                 {
-                    var reply = await ping.SendPingAsync(host, 1800);
-                    if (reply.Status == IPStatus.Success)
-                        samples.Add(reply.RoundtripTime);
-                    else
-                        lost++;
-                }
-                catch
-                {
-                    lost++;
-                }
-
-                var completed = samples.Count + lost;
-                if (samples.Count > 0)
-                {
-                    var average = samples.Average();
-                    var jitter = samples.Count > 1
-                        ? samples.Zip(samples.Skip(1), (a, b) => Math.Abs(b - a)).Average()
-                        : 0;
-                    PingAverageText.Text = $"{average:0} ms";
-                    PingJitterText.Text = $"{jitter:0.0} ms";
-                }
-                PingLossText.Text = $"{(lost * 100.0 / completed):0.0}%";
-                PingDetailsText.Text = $"Проверок: {completed}/30 · Ответов: {samples.Count} · Потеряно: {lost}";
-                if (i < 29 && !token.IsCancellationRequested)
-                    await Task.Delay(1000, token);
-            }
-
-            if (!token.IsCancellationRequested)
-            {
-                if (samples.Count == 0)
-                    PingStatusText.Text = "Ответов нет. Узел может блокировать ICMP или быть недоступен.";
-                else
-                {
-                    var average = samples.Average();
-                    var jitter = samples.Count > 1
-                        ? samples.Zip(samples.Skip(1), (a, b) => Math.Abs(b - a)).Average()
-                        : 0;
-                    PingStatusText.Text = $"Тест завершён. Средний ping: {average:0} мс; jitter: {jitter:0.0} мс; потери: {lost * 100.0 / 30:0.0}%.";
+                    var port = endpoint[(separator + 1)..].Trim(']', '[');
+                    if (int.TryParse(port, out _) && !udpPorts.Contains(port)) udpPorts.Add(port);
                 }
             }
-            else
-                PingStatusText.Text = "Тест остановлен пользователем.";
+            else if (parts[0].Equals("TCP", StringComparison.OrdinalIgnoreCase) &&
+                     parts.Length >= 5 && parts[3].Equals("ESTABLISHED", StringComparison.OrdinalIgnoreCase))
+            {
+                var endpoint = parts[2];
+                if (!tcpPeers.Contains(endpoint)) tcpPeers.Add(endpoint);
+            }
         }
-        catch (OperationCanceledException)
-        {
-            PingStatusText.Text = "Тест остановлен пользователем.";
-        }
-        finally
-        {
-            PingStartButton.IsEnabled = true;
-            PingStopButton.IsEnabled = false;
-        }
-    }
-
-    private void PingStop_Click(object sender, RoutedEventArgs e)
-    {
-        _pingCancellation?.Cancel();
-        PingStopButton.IsEnabled = false;
+        return (udpPorts, tcpPeers);
     }
 
     private void RefreshGames()
