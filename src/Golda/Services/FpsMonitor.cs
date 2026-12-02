@@ -65,7 +65,6 @@ public sealed class FpsMonitor : IDisposable
             _capture.Start();
             _capture.BeginErrorReadLine();
             _capture.BeginOutputReadLine();
-            _startedAt = DateTime.UtcNow;
         }
         catch (Exception ex)
         {
