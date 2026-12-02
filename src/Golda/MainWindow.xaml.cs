@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private int? _capturedPid;
     private bool _optimizationEnabled = true;
     private bool _updatingSelection;
+    private DateTime _collectSamplesAfter = DateTime.UtcNow;
 
     public MainWindow()
     {
@@ -62,6 +63,7 @@ public partial class MainWindow : Window
     private void Optimization_Click(object sender, RoutedEventArgs e)
     {
         _optimizationEnabled = !_optimizationEnabled;
+        _collectSamplesAfter = DateTime.UtcNow.AddSeconds(5);
         if (!_optimizationEnabled) _optimizer.RestoreAll();
         UpdateOptimizationUi();
         UpdateSelectedGame();
@@ -144,6 +146,7 @@ public partial class MainWindow : Window
             _capturedPid = target.Id;
             _offSamples.Clear();
             _onSamples.Clear();
+            _collectSamplesAfter = DateTime.UtcNow.AddSeconds(5);
             UpdateComparisonUi();
         }
 
@@ -172,8 +175,11 @@ public partial class MainWindow : Window
         {
             CurrentFps.Text = Math.Round(fps.Value).ToString("0");
             FpsSource.Text = "Измерение PresentMon · скользящее среднее 5 сек.";
-            (_optimizationEnabled ? _onSamples : _offSamples).Add(fps.Value);
-            UpdateComparisonUi();
+            if (DateTime.UtcNow >= _collectSamplesAfter)
+            {
+                (_optimizationEnabled ? _onSamples : _offSamples).Add(fps.Value);
+                UpdateComparisonUi();
+            }
         }
         else
         {
