@@ -5,6 +5,8 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Golda.Services;
+using Velopack;
+using Velopack.Sources;
 
 namespace Golda;
 
@@ -21,15 +23,78 @@ public partial class MainWindow : Window
     private bool _updatingSelection;
     private DateTime _collectSamplesAfter = DateTime.UtcNow;
     private CancellationTokenSource? _pingCancellation;
+    private readonly UpdateManager _updateManager = new(new GithubSource("https://github.com/MzMiyazxakii/Golda", null, false));
+    private bool _updateCheckRunning;
 
     public MainWindow()
     {
         InitializeComponent();
         RefreshGames();
         UpdateOptimizationUi();
+        Loaded += async (_, _) => await CheckForUpdatesAsync(silent: true);
         _timer.Tick += (_, _) => UpdateSelectedGame();
         _timer.Start();
         Closed += (_, _) => { _timer.Stop(); _pingCancellation?.Cancel(); _fps.Dispose(); _optimizer.RestoreAll(); };
+    }
+
+    private async void CheckForUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        await CheckForUpdatesAsync(silent: false);
+    }
+
+    private async Task CheckForUpdatesAsync(bool silent)
+    {
+        if (_updateCheckRunning) return;
+        _updateCheckRunning = true;
+        UpdateButton.IsEnabled = false;
+        var original = UpdateButton.Content;
+        UpdateButton.Content = "ПРОВЕРКА…";
+        try
+        {
+            if (!_updateManager.IsInstalled)
+            {
+                if (!silent)
+                    MessageBox.Show("Автообновление доступно после установки Golda через Golda-Setup.exe. Портативный запуск из папки не поддерживает безопасное обновление.", "Golda", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var update = await _updateManager.CheckForUpdatesAsync();
+            if (update is null)
+            {
+                if (!silent) MessageBox.Show("У тебя установлена последняя версия Golda.", "Golda", MessageBoxButton.OK, MessageBoxImage.Information);
+                UpdateButton.Content = "АКТУАЛЬНАЯ ВЕРСИЯ";
+                return;
+            }
+
+            var version = update.TargetFullRelease.Version.ToString();
+            var answer = MessageBox.Show($"Доступна новая версия Golda: {version}.\n\nСкачать и установить обновление сейчас?", "Обновление Golda", MessageBoxButton.YesNo, MessageBoxImage.Information);
+            if (answer != MessageBoxResult.Yes)
+            {
+                UpdateButton.Content = "ДОСТУПНО ОБНОВЛЕНИЕ";
+                return;
+            }
+
+            UpdateButton.Content = "ЗАГРУЗКА…";
+            await _updateManager.DownloadUpdatesAsync(update, progress =>
+                Dispatcher.Invoke(() => UpdateButton.Content = $"ЗАГРУЗКА {progress}%"));
+            UpdateButton.Content = "УСТАНОВКА…";
+            _optimizer.RestoreAll();
+            _fps.Dispose();
+            _updateManager.ApplyUpdatesAndRestart(update);
+        }
+        catch (Exception ex)
+        {
+            if (!silent)
+                MessageBox.Show("Не удалось проверить или установить обновление.\n\n" + ex.Message, "Golda — обновление", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UpdateButton.Content = "ОБНОВЛЕНИЕ НЕДОСТУПНО";
+        }
+        finally
+        {
+            _updateCheckRunning = false;
+            UpdateButton.IsEnabled = true;
+            if (UpdateButton.Content?.ToString() == "ПРОВЕРКА…")
+                UpdateButton.Content = original;
+        }
     }
 
     private GameEntry? SelectedGame => GameSelector.SelectedItem as GameEntry;
