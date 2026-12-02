@@ -33,7 +33,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => await CheckForUpdatesAsync(silent: true);
         _timer.Tick += (_, _) => UpdateSelectedGame();
         _timer.Start();
-        Closed += (_, _) => { _timer.Stop(); _pingCancellation?.Cancel(); _fps.Dispose(); _optimizer.RestoreAll(); };
+        Closed += (_, _) => { _timer.Stop(); _fps.Dispose(); _optimizer.RestoreAll(); };
     }
 
     private async void CheckForUpdates_Click(object sender, RoutedEventArgs e)
