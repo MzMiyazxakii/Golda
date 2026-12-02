@@ -250,7 +250,7 @@ public partial class MainWindow : Window
         else
         {
             CurrentFps.Text = "—";
-            FpsSource.Text = _fps.IsAvailable ? "Ожидание данных кадров от PresentMon…" : "Измеритель PresentMon не найден";
+            FpsSource.Text = _fps.CaptureError is { Length: > 0 } error ? "PresentMon: " + error : _fps.IsAvailable ? "Ожидание данных кадров от PresentMon…" : "Измеритель PresentMon не найден";
         }
     }
 
