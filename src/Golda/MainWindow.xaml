@@ -264,7 +264,7 @@
               <Button x:Name="StalzoneStopButton" Content="ОСТАНОВИТЬ" Background="#343B50" DockPanel.Dock="Right" IsEnabled="False" Click="StalzoneStop_Click"/>
               <TextBlock x:Name="StalzoneNetworkText" Text="Ожидание запуска" Foreground="#AEB5CA" VerticalAlignment="Center"/>
             </DockPanel>
-            <TextBlock Text="Golda на короткое время захватывает только заголовки сетевых пакетов Windows, сопоставляет UDP-порт с процессом игры и определяет фактический удалённый IP. Содержимое пакетов не сохраняется." FontSize="11" Foreground="#858CA3" TextWrapping="Wrap" Margin="2,12,0,0"/>
+            <TextBlock Text="Golda на короткое время захватывает первые 64 байта сетевых пакетов Windows, сопоставляет UDP-порт с процессом игры и определяет фактический удалённый IP. Содержимое пакетов не анализируется; временный захват удаляется после извлечения адреса." FontSize="11" Foreground="#858CA3" TextWrapping="Wrap" Margin="2,12,0,0"/>
           </StackPanel>
         </Border>
         <Grid Grid.Row="2" Margin="0,0,0,18">
