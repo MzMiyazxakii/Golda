@@ -34,6 +34,95 @@ public partial class MainWindow : Window
 
     private GameEntry? SelectedGame => GameSelector.SelectedItem as GameEntry;
 
+    private async void DetectServer_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedGame is null)
+        {
+            PingStatusText.Text = "Сначала выбери STALZONE в списке игр на вкладке «Оптимизатор».";
+            return;
+        }
+
+        DetectServerButton.IsEnabled = false;
+        PingStatusText.Text = "Ищу активные подключения STALZONE…";
+        PingDetailsText.Text = "Игра должна быть запущена и подключена к серверу.";
+        try
+        {
+            var processIds = FindProcesses(SelectedGame.ProcessName).Select(p =>
+            {
+                using (p) return p.Id;
+            }).ToHashSet();
+
+            if (processIds.Count == 0)
+            {
+                PingStatusText.Text = "STALZONE не запущена.";
+                PingDetailsText.Text = "Запусти игру, зайди на сервер и повтори автоопределение.";
+                return;
+            }
+
+            var candidates = await Task.Run(() => FindTcpRemoteAddresses(processIds));
+            if (candidates.Count == 1)
+            {
+                PingHostBox.Text = candidates[0];
+                PingStatusText.Text = "Найден удалённый адрес TCP-подключения. Проверь, что это игровой сервер.";
+                PingDetailsText.Text = "Адрес подставлен автоматически. Нажми «НАЧАТЬ ТЕСТ». Если игра использует UDP, этот адрес может быть служебным, а не игровым.";
+            }
+            else if (candidates.Count > 1)
+            {
+                PingHostBox.Text = candidates[0];
+                PingStatusText.Text = $"Найдено TCP-адресов: {candidates.Count}. Подставлен первый кандидат.";
+                PingDetailsText.Text = "В списке могут быть сервер авторизации, голосовой чат и игровой узел. Проверка не гарантирует, что выбран именно игровой сервер.";
+            }
+            else
+            {
+                PingStatusText.Text = "Игровой сервер автоматически не найден.";
+                PingDetailsText.Text = "Похоже, игра использует UDP или не имеет активных TCP-подключений. Windows не показывает удалённый адрес UDP-сервера через обычный netstat; не буду подставлять случайный IP.";
+            }
+        }
+        catch (Exception ex)
+        {
+            PingStatusText.Text = "Не удалось просканировать подключения STALZONE.";
+            PingDetailsText.Text = ex.Message;
+        }
+        finally
+        {
+            DetectServerButton.IsEnabled = true;
+        }
+    }
+
+    private static List<string> FindTcpRemoteAddresses(HashSet<int> processIds)
+    {
+        var start = new ProcessStartInfo("netstat", "-ano -p tcp")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        using var command = Process.Start(start);
+        if (command is null) return [];
+        var output = command.StandardOutput.ReadToEnd();
+        command.WaitForExit(3000);
+
+        var addresses = new List<string>();
+        foreach (var line in output.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 5 || !parts[0].Equals("TCP", StringComparison.OrdinalIgnoreCase) ||
+                !parts[3].Equals("ESTABLISHED", StringComparison.OrdinalIgnoreCase) ||
+                !int.TryParse(parts[^1], out var pid) || !processIds.Contains(pid))
+                continue;
+
+            var endpoint = parts[2];
+            var separator = endpoint.LastIndexOf(':');
+            if (separator <= 0) continue;
+            var address = endpoint[..separator].Trim('[', ']');
+            if (address is "*" or "0.0.0.0" or "::" or "::1" or "127.0.0.1") continue;
+            if (System.Net.IPAddress.TryParse(address, out _) && !addresses.Contains(address))
+                addresses.Add(address);
+        }
+        return addresses;
+    }
+
     private async void PingStart_Click(object sender, RoutedEventArgs e)
     {
         var host = PingHostBox.Text.Trim();
