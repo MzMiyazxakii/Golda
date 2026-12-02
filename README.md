@@ -1,23 +1,32 @@
-# Golda — GamePriority
+# Golda — Game Optimizer
 
-Windows utility that detects foreground games and applies reversible, conservative performance optimizations.
+Windows utility for selecting a specific game, applying reversible process-priority changes, and comparing measured frame rates with optimization on and off.
 
 ## Requirements
-- Windows 10/11
-- .NET 8 Desktop Runtime (or publish as self-contained)
 
-## Current scope
-- Detect foreground games and common game processes
-- Apply High (not Realtime) process priority to the game
-- Optionally lower Discord process priority while a game is active
-- Restore process priorities and power plan when the game exits
-- WPF control panel
+- Windows 10/11 x64
+- Run Golda as administrator (Windows displays a UAC confirmation)
+- The published package includes the .NET runtime and PresentMon frame capture utility
 
-No process is terminated. No permanent system setting is changed without an explicit user action.
+## Features
+
+- Select a currently running application or an installed application discovered from Windows uninstall entries and Start Menu shortcuts.
+- Apply High (never Realtime) process priority to the selected application while it is running.
+- Optionally lower Discord process priority while the selected game is running.
+- Turn optimization on or off at any time; restore the original process priorities.
+- Capture frame timing with PresentMon and show current FPS plus average FPS with optimization enabled and disabled.
+- Show the measured FPS difference only after both modes have valid samples. A short settling period is skipped after switching modes to reduce overlap between measurements.
+
+## FPS comparison
+
+For a useful comparison, select and launch the game, play a representative scene with optimization disabled, then enable optimization and repeat the same scene with the same graphics settings. Golda reports the average of its measured FPS samples for each mode. Results can vary with the scene, background activity, frame caps, and other system conditions; a positive difference is not guaranteed.
 
 ## Build
+
 Open `Golda.sln` in Visual Studio 2022 with the .NET desktop workload, or run:
 
 ```powershell
-dotnet build Golda.sln -c Release
+dotnet publish src/Golda/Golda.csproj -c Release -r win-x64 --self-contained true
 ```
+
+The GitHub Actions workflow additionally downloads the official PresentMon command-line capture tool and verifies its SHA-256 checksum before packaging it.
