@@ -239,7 +239,7 @@ public partial class MainWindow : Window
         try
         {
             var start = await RunSystemCommandAsync(pktmon,
-                $"start --capture --comp nics --pkt-size 128 --file-name \"{etl}\" --file-size 8", token);
+                $"start --capture --comp nics --pkt-size 64 --file-name \"{etl}\" --file-size 8", token);
             if (start.ExitCode != 0)
                 return null;
             started = true;
