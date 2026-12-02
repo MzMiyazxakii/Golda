@@ -1,14 +1,15 @@
 name: Release Golda installer
 on:
   push:
+    branches: [ main ]
     tags:
       - "v*"
   workflow_dispatch:
     inputs:
       version:
-        description: "Semantic version (for example 1.0.1)"
+        description: "Semantic version (for example 1.0.10)"
         required: true
-        default: "1.0.1"
+        default: "1.0.10"
 permissions:
   contents: write
 jobs:
@@ -22,8 +23,10 @@ jobs:
         run: |
           if ("\${{ github.event_name }}" -eq "workflow_dispatch") {
             $version = "\${{ inputs.version }}"
-          } else {
+          } elseif ("\${{ github.ref }}" -like "refs/tags/v*") {
             $version = "\${{ github.ref_name }}".TrimStart("v")
+          } else {
+            $version = "1.0.\${{ github.run_number }}"
           }
           if ($version -notmatch '^\d+\.\d+\.\d+([-.+][0-9A-Za-z.-]+)?$') { throw "Invalid semantic version: $version" }
           "version=$version" >> $env:GITHUB_OUTPUT
@@ -43,13 +46,20 @@ jobs:
           if ($actual -ne "b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af") { throw "PresentMon checksum mismatch" }
       - name: Install Velopack CLI
         run: dotnet tool install -g vpk --version 1.2.161
-      - name: Download previous release metadata
+      - name: Download previous release for delta updates
         shell: pwsh
         env:
           GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
         run: |
-          vpk download github --repoUrl "https://github.com/\${{ github.repository }}" --token "$env:GH_TOKEN" --allowEmptyChannel
-          if ($LASTEXITCODE -ne 0) { throw "Could not download previous release metadata" }
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; "X-GitHub-Api-Version" = "2022-11-28" }
+          try {
+            Invoke-RestMethod -Uri "https://api.github.com/repos/\${{ github.repository }}/releases/latest" -Headers $headers | Out-Null
+            vpk download github --repoUrl "https://github.com/\${{ github.repository }}" --token "$env:GH_TOKEN"
+            if ($LASTEXITCODE -ne 0) { throw "Could not download previous release" }
+          } catch {
+            if ($_.Exception.Response.StatusCode.value__ -ne 404) { throw }
+            Write-Host "No previous release yet; creating the first full package."
+          }
       - name: Package installer and update feed
         run: vpk pack --packId Golda --packVersion \${{ steps.version.outputs.version }} --packDir publish --mainExe Golda.exe --packTitle "Golda — Game Optimizer" --outputDir Releases
       - name: Publish GitHub Release
