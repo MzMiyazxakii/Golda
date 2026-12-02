@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net.NetworkInformation;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -19,6 +20,7 @@ public partial class MainWindow : Window
     private bool _optimizationEnabled = true;
     private bool _updatingSelection;
     private DateTime _collectSamplesAfter = DateTime.UtcNow;
+    private CancellationTokenSource? _pingCancellation;
 
     public MainWindow()
     {
@@ -27,10 +29,99 @@ public partial class MainWindow : Window
         UpdateOptimizationUi();
         _timer.Tick += (_, _) => UpdateSelectedGame();
         _timer.Start();
-        Closed += (_, _) => { _timer.Stop(); _fps.Dispose(); _optimizer.RestoreAll(); };
+        Closed += (_, _) => { _timer.Stop(); _pingCancellation?.Cancel(); _fps.Dispose(); _optimizer.RestoreAll(); };
     }
 
     private GameEntry? SelectedGame => GameSelector.SelectedItem as GameEntry;
+
+    private async void PingStart_Click(object sender, RoutedEventArgs e)
+    {
+        var host = PingHostBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(host))
+        {
+            PingStatusText.Text = "Сначала укажи IP-адрес или доменное имя сервера.";
+            return;
+        }
+
+        _pingCancellation?.Cancel();
+        _pingCancellation = new CancellationTokenSource();
+        var token = _pingCancellation.Token;
+        PingStartButton.IsEnabled = false;
+        PingStopButton.IsEnabled = true;
+        PingStatusText.Text = $"Проверка {host}…";
+        PingDetailsText.Text = "Выполняется 30 ICMP-проверок. Не закрывай вкладку до завершения.";
+        PingAverageText.Text = "—";
+        PingJitterText.Text = "—";
+        PingLossText.Text = "—";
+
+        var samples = new List<double>();
+        var lost = 0;
+        try
+        {
+            using var ping = new Ping();
+            for (var i = 0; i < 30 && !token.IsCancellationRequested; i++)
+            {
+                try
+                {
+                    var reply = await ping.SendPingAsync(host, 1800);
+                    if (reply.Status == IPStatus.Success)
+                        samples.Add(reply.RoundtripTime);
+                    else
+                        lost++;
+                }
+                catch
+                {
+                    lost++;
+                }
+
+                var completed = samples.Count + lost;
+                if (samples.Count > 0)
+                {
+                    var average = samples.Average();
+                    var jitter = samples.Count > 1
+                        ? samples.Zip(samples.Skip(1), (a, b) => Math.Abs(b - a)).Average()
+                        : 0;
+                    PingAverageText.Text = $"{average:0} ms";
+                    PingJitterText.Text = $"{jitter:0.0} ms";
+                }
+                PingLossText.Text = $"{(lost * 100.0 / completed):0.0}%";
+                PingDetailsText.Text = $"Проверок: {completed}/30 · Ответов: {samples.Count} · Потеряно: {lost}";
+                if (i < 29 && !token.IsCancellationRequested)
+                    await Task.Delay(1000, token);
+            }
+
+            if (!token.IsCancellationRequested)
+            {
+                if (samples.Count == 0)
+                    PingStatusText.Text = "Ответов нет. Узел может блокировать ICMP или быть недоступен.";
+                else
+                {
+                    var average = samples.Average();
+                    var jitter = samples.Count > 1
+                        ? samples.Zip(samples.Skip(1), (a, b) => Math.Abs(b - a)).Average()
+                        : 0;
+                    PingStatusText.Text = $"Тест завершён. Средний ping: {average:0} мс; jitter: {jitter:0.0} мс; потери: {lost * 100.0 / 30:0.0}%.";
+                }
+            }
+            else
+                PingStatusText.Text = "Тест остановлен пользователем.";
+        }
+        catch (OperationCanceledException)
+        {
+            PingStatusText.Text = "Тест остановлен пользователем.";
+        }
+        finally
+        {
+            PingStartButton.IsEnabled = true;
+            PingStopButton.IsEnabled = false;
+        }
+    }
+
+    private void PingStop_Click(object sender, RoutedEventArgs e)
+    {
+        _pingCancellation?.Cancel();
+        PingStopButton.IsEnabled = false;
+    }
 
     private void RefreshGames()
     {
