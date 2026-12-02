@@ -21,12 +21,12 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          if ("\${{ github.event_name }}" -eq "workflow_dispatch") {
-            $version = "\${{ inputs.version }}"
-          } elseif ("\${{ github.ref }}" -like "refs/tags/v*") {
-            $version = "\${{ github.ref_name }}".TrimStart("v")
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $version = "${{ inputs.version }}"
+          } elseif ("${{ github.ref }}" -like "refs/tags/v*") {
+            $version = "${{ github.ref_name }}".TrimStart("v")
           } else {
-            $version = "1.0.\${{ github.run_number }}"
+            $version = "1.0.${{ github.run_number }}"
           }
           if ($version -notmatch '^\d+\.\d+\.\d+([-.+][0-9A-Za-z.-]+)?$') { throw "Invalid semantic version: $version" }
           "version=$version" >> $env:GITHUB_OUTPUT
@@ -49,20 +49,20 @@ jobs:
       - name: Download previous release for delta updates
         shell: pwsh
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; "X-GitHub-Api-Version" = "2022-11-28" }
           try {
-            Invoke-RestMethod -Uri "https://api.github.com/repos/\${{ github.repository }}/releases/latest" -Headers $headers | Out-Null
-            vpk download github --repoUrl "https://github.com/\${{ github.repository }}" --token "$env:GH_TOKEN"
+            Invoke-RestMethod -Uri "https://api.github.com/repos/${{ github.repository }}/releases/latest" -Headers $headers | Out-Null
+            vpk download github --repoUrl "https://github.com/${{ github.repository }}" --token "$env:GH_TOKEN"
             if ($LASTEXITCODE -ne 0) { throw "Could not download previous release" }
           } catch {
             if ($_.Exception.Response.StatusCode.value__ -ne 404) { throw }
             Write-Host "No previous release yet; creating the first full package."
           }
       - name: Package installer and update feed
-        run: vpk pack --packId Golda --packVersion \${{ steps.version.outputs.version }} --packDir publish --mainExe Golda.exe --packTitle "Golda — Game Optimizer" --outputDir Releases
+        run: vpk pack --packId Golda --packVersion ${{ steps.version.outputs.version }} --packDir publish --mainExe Golda.exe --packTitle "Golda — Game Optimizer" --outputDir Releases
       - name: Publish GitHub Release
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-        run: vpk upload github --repoUrl "https://github.com/\${{ github.repository }}" --token "$env:GH_TOKEN" --outputDir Releases --publish --releaseName "Golda \${{ steps.version.outputs.version }}" --tag "v\${{ steps.version.outputs.version }}"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: vpk upload github --repoUrl "https://github.com/${{ github.repository }}" --token "$env:GH_TOKEN" --outputDir Releases --publish --releaseName "Golda ${{ steps.version.outputs.version }}" --tag "v${{ steps.version.outputs.version }}"
