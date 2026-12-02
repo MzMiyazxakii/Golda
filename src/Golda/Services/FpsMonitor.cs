@@ -39,6 +39,16 @@ public sealed class FpsMonitor : IDisposable
             var timeIndex = columns.FindIndex(x => x.Equals("TimeInSeconds", StringComparison.OrdinalIgnoreCase));
             var frameIndex = columns.FindIndex(x => x.Equals("msBetweenPresents", StringComparison.OrdinalIgnoreCase));
             if (timeIndex < 0 || frameIndex < 0) return null;
+
+            // Read only the tail of the growing capture file to keep Golda lightweight.
+            const long tailBytes = 512 * 1024;
+            if (stream.Length > tailBytes)
+            {
+                stream.Seek(-tailBytes, SeekOrigin.End);
+                reader.DiscardBufferedData();
+                _ = reader.ReadLine(); // discard a potentially incomplete first row
+            }
+
             var frames = new List<(double Time, double Ms)>();
             string? line;
             while ((line = reader.ReadLine()) is not null)
