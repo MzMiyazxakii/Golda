@@ -1,13 +1,11 @@
 using Microsoft.Win32;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 
 namespace Golda.Services;
 
-public sealed record GameEntry(string Name, string ProcessName, string Source)
-{
-    public override string ToString() => Name + (Source == "Запущено" ? "  •  запущено" : "  •  установлено");
-}
+public sealed record GameEntry(string Name, string ProcessName, string Source);
 
 public sealed class GameCatalogService
 {
@@ -20,22 +18,18 @@ public sealed class GameCatalogService
     public IReadOnlyList<GameEntry> GetEntries()
     {
         var entries = new Dictionary<string, GameEntry>(StringComparer.OrdinalIgnoreCase);
-
         foreach (var process in Process.GetProcesses())
         {
             using (process)
             {
                 try
                 {
-                    if (string.IsNullOrWhiteSpace(process.MainWindowTitle) || string.IsNullOrWhiteSpace(process.ProcessName))
-                        continue;
-                    var key = process.ProcessName;
-                    entries[key] = new GameEntry(process.MainWindowTitle, key, "Запущено");
+                    if (!string.IsNullOrWhiteSpace(process.MainWindowTitle) && !string.IsNullOrWhiteSpace(process.ProcessName))
+                        entries[process.ProcessName] = new GameEntry(process.MainWindowTitle, process.ProcessName, "Запущено");
                 }
                 catch { }
             }
         }
-
         foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
         foreach (var keyPath in UninstallKeys)
         {
@@ -48,28 +42,45 @@ public sealed class GameCatalogService
                     try
                     {
                         using var sub = root.OpenSubKey(subName);
-                        var displayName = sub?.GetValue("DisplayName") as string;
+                        var name = sub?.GetValue("DisplayName") as string;
                         var icon = sub?.GetValue("DisplayIcon") as string;
-                        if (string.IsNullOrWhiteSpace(displayName) || string.IsNullOrWhiteSpace(icon)) continue;
-                        var executable = ExtractExecutable(icon);
-                        if (string.IsNullOrWhiteSpace(executable) || !File.Exists(executable)) continue;
-                        var processName = Path.GetFileNameWithoutExtension(executable);
-                        if (string.IsNullOrWhiteSpace(processName) || entries.ContainsKey(processName)) continue;
-                        entries[processName] = new GameEntry(displayName, processName, "Установлено");
+                        if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(icon))
+                            AddExecutable(entries, name, ExtractExecutable(icon), "Установлено");
                     }
                     catch { }
                 }
             }
             catch { }
         }
-
-        return entries.Values.OrderByDescending(x => x.Source == "Запущено")
-            .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        foreach (var startMenu in new[] { Environment.GetFolderPath(Environment.SpecialFolder.StartMenu), Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu) })
+        {
+            if (string.IsNullOrWhiteSpace(startMenu) || !Directory.Exists(startMenu)) continue;
+            try
+            {
+                foreach (var shortcut in Directory.EnumerateFiles(startMenu, "*.lnk", SearchOption.AllDirectories))
+                {
+                    try { AddExecutable(entries, Path.GetFileNameWithoutExtension(shortcut), ResolveShortcut(shortcut), "Установлено"); }
+                    catch { }
+                }
+            }
+            catch { }
+        }
+        return entries.Values.OrderByDescending(x => x.Source == "Запущено").ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
     }
 
-    private static string? ExtractExecutable(string displayIcon)
+    private static void AddExecutable(Dictionary<string, GameEntry> entries, string name, string? executable, string source)
     {
-        var value = displayIcon.Trim();
+        if (string.IsNullOrWhiteSpace(executable)) return;
+        executable = Environment.ExpandEnvironmentVariables(executable.Trim().Trim('"'));
+        if (!File.Exists(executable)) return;
+        var processName = Path.GetFileNameWithoutExtension(executable);
+        if (!string.IsNullOrWhiteSpace(processName) && !entries.ContainsKey(processName))
+            entries[processName] = new GameEntry(name, processName, source);
+    }
+
+    private static string? ExtractExecutable(string icon)
+    {
+        var value = icon.Trim();
         if (value.StartsWith('"'))
         {
             var end = value.IndexOf('"', 1);
@@ -79,5 +90,26 @@ public sealed class GameCatalogService
         if (comma > 0) value = value[..comma];
         value = Environment.ExpandEnvironmentVariables(value.Trim().Trim('"'));
         return value.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? value : null;
+    }
+
+    private static string? ResolveShortcut(string path)
+    {
+        var type = Type.GetTypeFromProgID("WScript.Shell");
+        if (type is null) return null;
+        object? shell = null;
+        object? shortcut = null;
+        try
+        {
+            shell = Activator.CreateInstance(type);
+            dynamic automation = shell!;
+            shortcut = automation.CreateShortcut(path);
+            dynamic link = shortcut;
+            return (string?)link.TargetPath;
+        }
+        finally
+        {
+            if (shortcut is not null && Marshal.IsComObject(shortcut)) Marshal.FinalReleaseComObject(shortcut);
+            if (shell is not null && Marshal.IsComObject(shell)) Marshal.FinalReleaseComObject(shell);
+        }
     }
 }
