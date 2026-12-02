@@ -1,0 +1,58 @@
+name: Release Golda installer
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semantic version (for example 1.0.1)"
+        required: true
+        default: "1.0.1"
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          if ("\${{ github.event_name }}" -eq "workflow_dispatch") {
+            $version = "\${{ inputs.version }}"
+          } else {
+            $version = "\${{ github.ref_name }}".TrimStart("v")
+          }
+          if ($version -notmatch '^\d+\.\d+\.\d+([-.+][0-9A-Za-z.-]+)?$') { throw "Invalid semantic version: $version" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish self-contained Windows x64
+        run: dotnet publish src/Golda/Golda.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      - name: Add PresentMon FPS capture
+        shell: pwsh
+        run: |
+          $url = "https://github.com/GameTechDev/PresentMon/releases/download/v2.6.0/PresentMon-2.6.0-x64.exe"
+          $file = "publish/PresentMon.exe"
+          Invoke-WebRequest -Uri $url -OutFile $file
+          $actual = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne "b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af") { throw "PresentMon checksum mismatch" }
+      - name: Install Velopack CLI
+        run: dotnet tool install -g vpk --version 1.2.161
+      - name: Download previous release metadata
+        shell: pwsh
+        env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+        run: |
+          vpk download github --repoUrl "https://github.com/\${{ github.repository }}" --token "$env:GH_TOKEN" --allowEmptyChannel
+          if ($LASTEXITCODE -ne 0) { throw "Could not download previous release metadata" }
+      - name: Package installer and update feed
+        run: vpk pack --packId Golda --packVersion \${{ steps.version.outputs.version }} --packDir publish --mainExe Golda.exe --packTitle "Golda — Game Optimizer" --outputDir Releases
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+        run: vpk upload github --repoUrl "https://github.com/\${{ github.repository }}" --token "$env:GH_TOKEN" --outputDir Releases --publish --releaseName "Golda \${{ steps.version.outputs.version }}" --tag "v\${{ steps.version.outputs.version }}"
