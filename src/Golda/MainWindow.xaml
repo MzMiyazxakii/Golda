@@ -246,53 +246,6 @@
           </DockPanel>
         </Grid>
     </TabItem>
-    <TabItem Header="STALZONE">
-      <Grid Margin="30">
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-        <StackPanel>
-          <TextBlock Text="STALZONE · СЕТЕВАЯ СТАБИЛИЗАЦИЯ" FontSize="24" FontWeight="Bold" Foreground="#A99AFF"/>
-          <TextBlock Text="Захват фактического UDP-узла игры и анализ задержки маршрута" FontSize="12" Foreground="#9299B0" Margin="0,6,0,0"/>
-        </StackPanel>
-        <Border Grid.Row="1" Background="#151A28" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="16" Padding="20" Margin="0,24,0,18">
-          <StackPanel>
-            <TextBlock Text="АВТОМАТИЧЕСКАЯ ДИАГНОСТИКА" FontSize="11" FontWeight="Bold" Foreground="#8F96B0"/>
-            <TextBlock x:Name="StalzoneProcessText" Text="Запусти STALZONE, войди на сервер и нажми «НАЧАТЬ МОНИТОРИНГ»." FontSize="13" Foreground="#D8D9E7" Margin="0,8,0,12"/>
-            <DockPanel>
-              <Button x:Name="StalzoneStartButton" Content="НАЧАТЬ МОНИТОРИНГ" Background="#704ECA" DockPanel.Dock="Right" Margin="10,0,0,0" Click="StalzoneStart_Click"/>
-              <Button x:Name="StalzoneStopButton" Content="ОСТАНОВИТЬ" Background="#343B50" DockPanel.Dock="Right" IsEnabled="False" Click="StalzoneStop_Click"/>
-              <TextBlock x:Name="StalzoneNetworkText" Text="Ожидание запуска" Foreground="#AEB5CA" VerticalAlignment="Center"/>
-            </DockPanel>
-            <TextBlock Text="Golda на короткое время захватывает первые 64 байта сетевых пакетов Windows, сопоставляет UDP-порт с процессом игры и определяет фактический удалённый IP. Содержимое пакетов не анализируется; временный захват удаляется после извлечения адреса." FontSize="11" Foreground="#858CA3" TextWrapping="Wrap" Margin="2,12,0,0"/>
-          </StackPanel>
-        </Border>
-        <Grid Grid.Row="2" Margin="0,0,0,18">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-          <Border Background="#171D2C" CornerRadius="15" Padding="18"><StackPanel>
-            <TextBlock Text="ДО ШЛЮЗА" FontSize="10" FontWeight="Bold" Foreground="#8F96B0"/>
-            <TextBlock x:Name="GatewayPingText" Text="—" FontSize="32" FontWeight="Bold" Foreground="#F5F2FF" Margin="0,8,0,0"/>
-            <TextBlock Text="задержка локальной сети" FontSize="11" Foreground="#9299B0"/>
-          </StackPanel></Border>
-          <Border Grid.Column="2" Background="#171D2C" CornerRadius="15" Padding="18"><StackPanel>
-            <TextBlock Text="ДО ИГРОВОГО УЗЛА" FontSize="10" FontWeight="Bold" Foreground="#8F96B0"/>
-            <TextBlock x:Name="InternetPingText" Text="—" FontSize="32" FontWeight="Bold" Foreground="#A99AFF" Margin="0,8,0,0"/>
-            <TextBlock Text="ICMP до активного IP игры" FontSize="11" Foreground="#9299B0"/>
-          </StackPanel></Border>
-          <Border Grid.Column="4" Background="#171D2C" CornerRadius="15" Padding="18"><StackPanel>
-            <TextBlock Text="JITTER / ПОТЕРИ" FontSize="10" FontWeight="Bold" Foreground="#8F96B0"/>
-            <TextBlock x:Name="NetworkQualityText" Text="—" FontSize="27" FontWeight="Bold" Foreground="#F5F2FF" Margin="0,8,0,0"/>
-            <TextBlock Text="Jitter / потери ICMP до узла" FontSize="11" Foreground="#9299B0"/>
-          </StackPanel></Border>
-        </Grid>
-        <Border Grid.Row="3" Background="#151A28" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="16" Padding="20">
-          <StackPanel>
-            <TextBlock Text="СЕТЕВАЯ АКТИВНОСТЬ STALZONE" FontSize="11" FontWeight="Bold" Foreground="#8F96B0"/>
-            <TextBlock x:Name="StalzoneStatusText" Text="Мониторинг ещё не запущен." FontSize="14" Foreground="#D8D9E7" Margin="0,12,0,8"/>
-            <TextBlock x:Name="StalzoneDetailsText" Text="После короткого захвата Golda покажет фактический удалённый UDP-узел, его порт, задержку ICMP и сравнение с задержкой до роутера. Если сервер блокирует ICMP, это будет явно отмечено." FontSize="11" Foreground="#9299B0" TextWrapping="Wrap"/>
-          </StackPanel>
-        </Border>
-      </Grid>
-    </TabItem>
+
   </TabControl>
 </Window>
