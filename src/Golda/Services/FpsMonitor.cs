@@ -10,7 +10,8 @@ public sealed class FpsMonitor : IDisposable
     private Process? _capture;
     private string? _csvPath;
     private string? _lastError;
-    private DateTime _startedAt;
+    private long _lastReadLength = -1;
+    private double? _cachedFps;
 
     public bool IsAvailable => File.Exists(Path.Combine(AppContext.BaseDirectory, "PresentMon.exe"));
     public string? CaptureError => _lastError;
@@ -104,8 +105,12 @@ public sealed class FpsMonitor : IDisposable
                 return null;
             }
 
-            // Read only the last 2 MB; keep complete rows and ignore the live partial row.
-            const long tailBytes = 2 * 1024 * 1024;
+            // Avoid reparsing an unchanged capture file on every UI tick.
+            if (stream.Length == _lastReadLength) return _cachedFps;
+            _lastReadLength = stream.Length;
+
+            // Read only a small recent tail to keep the monitor lightweight.
+            const long tailBytes = 128 * 1024;
             if (stream.Length > tailBytes)
             {
                 stream.Seek(-tailBytes, SeekOrigin.End);
@@ -132,7 +137,8 @@ public sealed class FpsMonitor : IDisposable
 
             // FPS from average frame time over the recent sample window.
             var averageFrameMs = recent.Average(x => x.Ms);
-            return averageFrameMs > 0 ? 1000.0 / averageFrameMs : null;
+            _cachedFps = averageFrameMs > 0 ? 1000.0 / averageFrameMs : null;
+            return _cachedFps;
         }
         catch (IOException) { return null; }
         catch (Exception ex)
@@ -154,6 +160,8 @@ public sealed class FpsMonitor : IDisposable
         _capture = null;
         _csvPath = null;
         _lastError = null;
+        _lastReadLength = -1;
+        _cachedFps = null;
     }
 
     private static List<string> ParseCsv(string line)
