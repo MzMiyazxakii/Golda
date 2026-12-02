@@ -1,0 +1,39 @@
+<Window x:Class="Golda.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Golda" Height="610" Width="900" MinHeight="560" MinWidth="780" Background="#10131C" Foreground="#F3F4FA" WindowStartupLocation="CenterScreen">
+  <Grid Margin="28">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <DockPanel>
+      <StackPanel><TextBlock Text="GOLDA" FontSize="30" FontWeight="Bold" Foreground="#A99EFF"/><TextBlock Text="GAME PRIORITY" FontSize="11" Foreground="#8D93A7" Margin="2,0,0,0"/></StackPanel>
+      <Border DockPanel.Dock="Right" Background="#202638" CornerRadius="14" Padding="14,8" VerticalAlignment="Center"><TextBlock x:Name="ModeLabel" Text="ОЖИДАНИЕ ИГРЫ" Foreground="#B8B4D8" FontSize="11" FontWeight="SemiBold"/></Border>
+    </DockPanel>
+    <Border Grid.Row="1" Background="#191F2D" CornerRadius="16" Padding="20" Margin="0,24,0,18">
+      <StackPanel>
+        <TextBlock Text="АКТИВНОЕ ОКНО" Foreground="#9299AE" FontSize="11" FontWeight="SemiBold"/>
+        <TextBlock x:Name="GameName" Text="Игра пока не обнаружена" FontSize="23" FontWeight="SemiBold" Margin="0,9,0,4"/>
+        <TextBlock x:Name="WindowTitle" Text="Переключись в игру — Golda определит её автоматически" Foreground="#9299AE" TextWrapping="Wrap"/>
+      </StackPanel>
+    </Border>
+    <Grid Grid.Row="2">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border Background="#191F2D" CornerRadius="16" Padding="18">
+        <StackPanel>
+          <TextBlock Text="ИГРОВОЙ ПРОЦЕСС" FontSize="12" Foreground="#9299AE" FontWeight="SemiBold"/>
+          <TextBlock x:Name="GamePriority" Text="Обычный" FontSize="22" Margin="0,12,0,5"/>
+          <TextBlock Text="Приоритет High включается автоматически, когда активна игра." Foreground="#9299AE" TextWrapping="Wrap"/>
+          <CheckBox x:Name="GameBoostToggle" Content="Повышать приоритет игры" IsChecked="True" Margin="0,22,0,0" Foreground="#F3F4FA"/>
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="2" Background="#191F2D" CornerRadius="16" Padding="18">
+        <StackPanel>
+          <TextBlock Text="DISCORD" FontSize="12" Foreground="#9299AE" FontWeight="SemiBold"/>
+          <TextBlock x:Name="DiscordStatus" Text="Ожидание" FontSize="22" Margin="0,12,0,5"/>
+          <TextBlock Text="Фоновые процессы Discord получают пониженный приоритет только во время игры." Foreground="#9299AE" TextWrapping="Wrap"/>
+          <CheckBox x:Name="DiscordBoostToggle" Content="Снижать приоритет Discord" IsChecked="True" Margin="0,22,0,0" Foreground="#F3F4FA"/>
+        </StackPanel>
+      </Border>
+    </Grid>
+    <DockPanel Grid.Row="3" Margin="0,18,0,0">
+      <TextBlock x:Name="StatusText" Text="Готово к работе" Foreground="#9299AE" VerticalAlignment="Center"/>
+      <Button DockPanel.Dock="Right" Content="Восстановить настройки" Padding="16,10" Background="#292F42" Foreground="White" BorderThickness="0" Click="Restore_Click"/>
+    </DockPanel>
+  </Grid>
+</Window>
