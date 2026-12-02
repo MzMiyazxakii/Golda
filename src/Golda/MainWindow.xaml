@@ -2,9 +2,9 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Golda — Game Optimizer" Height="760" Width="1080" MinHeight="700" MinWidth="900"
-        Foreground="#F3F4FA" WindowStartupLocation="CenterScreen">
+        Foreground="#F3F4FA" WindowStartupLocation="CenterScreen" RenderOptions.BitmapScalingMode="HighQuality" SnapsToDevicePixels="True">
   <Window.Background>
-    <ImageBrush ImageSource="pack://application:,,,/Assets/background.jpg" Stretch="UniformToFill"/>
+    <ImageBrush ImageSource="pack://application:,,,/Assets/background.jpg" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
   </Window.Background>
   <Window.Resources>
     <Style TargetType="Button">
