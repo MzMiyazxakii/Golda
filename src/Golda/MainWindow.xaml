@@ -43,7 +43,12 @@
           <TextBlock Text="ВЫБОР ИГРЫ" FontSize="11" FontWeight="Bold" Foreground="#8F96B0"/>
           <TextBlock Text="Укажи приложение, которому Golda будет отдавать приоритет" FontSize="13" Foreground="#C5C8D7" Margin="0,5,0,12"/>
           <ComboBox x:Name="GameSelector" Width="500" HorizontalAlignment="Left" MaxDropDownHeight="300"
-                    SelectionChanged="GameSelector_SelectionChanged" DisplayMemberPath="Name"/>
+                    SelectionChanged="GameSelector_SelectionChanged">
+            <ComboBox.ItemTemplate><DataTemplate>
+              <StackPanel><TextBlock Text="{Binding Name}" Foreground="#F4F2FF"/>
+                <TextBlock Text="{Binding Source}" FontSize="10" Foreground="#8991AA"/></StackPanel>
+            </DataTemplate></ComboBox.ItemTemplate>
+          </ComboBox>
           <TextBlock x:Name="GameHint" Text="В списке отображаются запущенные приложения и программы из меню установленных приложений." FontSize="11" Foreground="#7F879F" Margin="2,8,0,0"/>
         </StackPanel>
         <Button Grid.Column="1" Content="↻  Обновить список" VerticalAlignment="Bottom" Background="#292F43" Click="Refresh_Click"/>
