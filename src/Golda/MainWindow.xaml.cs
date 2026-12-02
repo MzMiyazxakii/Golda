@@ -15,7 +15,7 @@ public partial class MainWindow : Window
     private readonly GameCatalogService _catalog = new();
     private readonly ProcessOptimizer _optimizer = new();
     private readonly FpsMonitor _fps = new();
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly List<double> _offSamples = [];
     private readonly List<double> _onSamples = [];
     private int? _capturedPid;
@@ -220,12 +220,12 @@ public partial class MainWindow : Window
         {
             foreach (var process in processes)
             using (process)
-                _optimizer.TrySetPriority(process, ProcessPriorityClass.High, out _);
+                SetPriorityIfNeeded(process, ProcessPriorityClass.High);
             GamePriorityText("Высокий");
             if (DiscordToggle.IsChecked == true)
             {
                 foreach (var discord in Process.GetProcessesByName("Discord"))
-                using (discord) _optimizer.TrySetPriority(discord, ProcessPriorityClass.BelowNormal, out _);
+                using (discord) SetPriorityIfNeeded(discord, ProcessPriorityClass.BelowNormal);
             }
             StatusText.Text = "Оптимизация активна для " + selected.ProcessName + ".exe";
         }
@@ -243,7 +243,9 @@ public partial class MainWindow : Window
             FpsSource.Text = "Измерение PresentMon · скользящее среднее 5 сек.";
             if (DateTime.UtcNow >= _collectSamplesAfter)
             {
-                (_optimizationEnabled ? _onSamples : _offSamples).Add(fps.Value);
+                var samples = _optimizationEnabled ? _onSamples : _offSamples;
+                samples.Add(fps.Value);
+                if (samples.Count > 300) samples.RemoveAt(0);
                 UpdateComparisonUi();
             }
         }
@@ -252,6 +254,16 @@ public partial class MainWindow : Window
             CurrentFps.Text = "—";
             FpsSource.Text = _fps.CaptureError is { Length: > 0 } error ? "PresentMon: " + error : _fps.IsAvailable ? "Ожидание данных кадров от PresentMon…" : "Измеритель PresentMon не найден";
         }
+    }
+
+    private void SetPriorityIfNeeded(Process process, ProcessPriorityClass target)
+    {
+        try
+        {
+            if (process.HasExited || process.PriorityClass == target) return;
+            _optimizer.TrySetPriority(process, target, out _);
+        }
+        catch { }
     }
 
     private static List<Process> FindProcesses(string processName)
