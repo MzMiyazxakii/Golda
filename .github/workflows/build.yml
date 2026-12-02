@@ -16,6 +16,16 @@ jobs:
           dotnet-version: 8.0.x
       - name: Publish self-contained Windows x64
         run: dotnet publish src/Golda/Golda.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      - name: Add PresentMon FPS capture
+        shell: pwsh
+        run: |
+          $url = "https://github.com/GameTechDev/PresentMon/releases/download/v2.6.0/PresentMon-2.6.0-x64.exe"
+          $file = "publish/PresentMon.exe"
+          Invoke-WebRequest -Uri $url -OutFile $file
+          $actual = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne "b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af") {
+            throw "PresentMon checksum mismatch"
+          }
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
