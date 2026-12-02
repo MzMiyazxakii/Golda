@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Net.NetworkInformation;
 using System.Windows;
 using System.Windows.Controls;
@@ -108,36 +109,48 @@ public partial class MainWindow : Window
         var token = _pingCancellation.Token;
         StalzoneStartButton.IsEnabled = false;
         StalzoneStopButton.IsEnabled = true;
-        StalzoneStatusText.Text = "Ищу запущенный процесс STALZONE…";
+        StalzoneStatusText.Text = "Ищу процесс STALZONE…";
         var gateway = GetDefaultGateway();
         var gatewaySamples = new List<double>();
-        var internetSamples = new List<double>();
+        var serverSamples = new List<double>();
         var gatewayLoss = 0;
-        var internetLoss = 0;
+        var serverLoss = 0;
+        string? activeServerIp = null;
+        string? activeServerPort = null;
         using var ping = new Ping();
 
         try
         {
             while (!token.IsCancellationRequested)
             {
-                var game = FindStalzoneProcess();
+                using var game = FindStalzoneProcess();
                 if (game is null)
                 {
                     StalzoneProcessText.Text = "STALZONE не обнаружена. Запусти игру и подключись к серверу.";
                     StalzoneStatusText.Text = "Ожидание процесса игры.";
-                    StalzoneDetailsText.Text = "Автопоиск проверяет имя процесса и путь к исполняемому файлу. Выбор Discord в основном списке не влияет на эту вкладку.";
+                    StalzoneDetailsText.Text = "После входа на сервер запусти мониторинг ещё раз. Golda не использует случайные IP из списка серверов.";
+                    await Task.Delay(1500, token);
+                    continue;
                 }
-                else
+
+                StalzoneProcessText.Text = $"Найдена игра: {game.ProcessName}.exe · PID {game.Id}";
+                StalzoneStatusText.Text = "Захватываю заголовки UDP-пакетов, чтобы найти реальный удалённый адрес…";
+                var network = await Task.Run(() => ReadProcessNetworkInfo(game.Id), token);
+                StalzoneNetworkText.Text = $"UDP-порты процесса: {network.UdpPorts.Count} · TCP-соединения: {network.TcpPeers.Count}";
+
+                if (activeServerIp is null && network.UdpPorts.Count > 0)
                 {
-                    using (game)
+                    var endpoint = await CaptureActiveUdpPeerAsync(game.Id, network.UdpPorts, token);
+                    if (endpoint is not null)
                     {
-                        StalzoneProcessText.Text = $"Найдена игра: {game.ProcessName}.exe · PID {game.Id}";
-                        var network = await Task.Run(() => ReadProcessNetworkInfo(game.Id), token);
-                        StalzoneNetworkText.Text = $"UDP-порты: {network.UdpPorts.Count} · TCP-узлы: {network.TcpPeers.Count}";
-                        var udp = network.UdpPorts.Count == 0 ? "не обнаружены" : string.Join(", ", network.UdpPorts.Take(12));
-                        var tcp = network.TcpPeers.Count == 0 ? "нет активных TCP-сессий" : string.Join(", ", network.TcpPeers.Take(8));
-                        StalzoneDetailsText.Text = $"Локальные UDP-порты процесса: {udp}. Удалённые TCP-адреса: {tcp}. UDP-адрес сервера не раскрывается таблицей UDP-сокетов Windows.";
-                        StalzoneStatusText.Text = "Игра обнаружена. Проверяю локальную сеть и доступность интернета; это не измерение серверного хитрега.";
+                        activeServerIp = endpoint.Value.Address;
+                        activeServerPort = endpoint.Value.Port;
+                        StalzoneStatusText.Text = "Обнаружен активный удалённый UDP-узел STALZONE.";
+                    }
+                    else
+                    {
+                        StalzoneStatusText.Text = "UDP-порт игры найден, но удалённый адрес пока не удалось связать с процессом.";
+                        StalzoneDetailsText.Text = "Убедись, что персонаж находится в игровом мире и есть сетевой обмен. Golda использует системный Packet Monitor Windows и не подменяет адреса.";
                     }
                 }
 
@@ -145,19 +158,39 @@ public partial class MainWindow : Window
                 {
                     var gw = await SendPingSafe(ping, gateway, token);
                     if (gw.HasValue) gatewaySamples.Add(gw.Value); else gatewayLoss++;
-                    GatewayPingText.Text = gatewaySamples.Count == 0 ? "нет ответа" : $"{gatewaySamples.Average():0} ms";
+                    GatewayPingText.Text = gatewaySamples.Count == 0 ? "нет ответа" : $"{gatewaySamples.TakeLast(30).Average():0} ms";
                 }
                 else GatewayPingText.Text = "нет шлюза";
 
-                var internet = await SendPingSafe(ping, "1.1.1.1", token);
-                if (internet.HasValue) internetSamples.Add(internet.Value); else internetLoss++;
-                InternetPingText.Text = internetSamples.Count == 0 ? "нет ответа" : $"{internetSamples.Average():0} ms";
+                if (activeServerIp is not null)
+                {
+                    var server = await SendPingSafe(ping, activeServerIp, token);
+                    if (server.HasValue) serverSamples.Add(server.Value); else serverLoss++;
+                    InternetPingText.Text = serverSamples.Count == 0 ? "ICMP закрыт" : $"{serverSamples.TakeLast(30).Average():0} ms";
+                    var total = serverSamples.Count + serverLoss;
+                    var jitter = serverSamples.Count > 1
+                        ? serverSamples.TakeLast(30).Zip(serverSamples.TakeLast(30).Skip(1), (left, right) => Math.Abs(right - left)).DefaultIfEmpty(0).Average()
+                        : 0;
+                    NetworkQualityText.Text = $"{jitter:0.0} ms / {(total == 0 ? 0 : serverLoss * 100.0 / total):0.0}%";
+                    var gwJitter = gatewaySamples.Count > 1
+                        ? gatewaySamples.TakeLast(30).Zip(gatewaySamples.TakeLast(30).Skip(1), (left, right) => Math.Abs(right - left)).DefaultIfEmpty(0).Average()
+                        : 0;
+                    var diagnosis = gatewayLoss > 2 || gwJitter > 8
+                        ? "Есть нестабильность уже между ПК и роутером (Wi‑Fi/кабель/роутер)."
+                        : serverLoss > 2 || jitter > 12
+                            ? "Локальный участок выглядит стабильнее; проблема вероятнее дальше по маршруту или на стороне игрового узла."
+                            : "По ICMP явной нестабильности пока не видно. Это не гарантирует корректную регистрацию игровых пакетов.";
+                    StalzoneDetailsText.Text = $"Активный UDP-узел: {activeServerIp}:{activeServerPort}. Средний ICMP: {(serverSamples.Count == 0 ? "нет ответа" : $"{serverSamples.TakeLast(30).Average():0} ms")}. Потери ICMP: {(total == 0 ? 0 : serverLoss * 100.0 / total):0.0}%. До роутера: {(gatewaySamples.Count == 0 ? "нет ответа" : $"{gatewaySamples.TakeLast(30).Average():0} ms")}. {diagnosis} ICMP может фильтроваться сервером; его потери не равны потерям игровых UDP-пакетов.";
+                    StalzoneStatusText.Text = "Идёт измерение маршрута до фактического UDP-узла игры.";
+                }
+                else
+                {
+                    InternetPingText.Text = "—";
+                    NetworkQualityText.Text = "—";
+                    var tcp = network.TcpPeers.Count == 0 ? "нет TCP-соединений" : string.Join(", ", network.TcpPeers.Take(5));
+                    StalzoneDetailsText.Text = $"UDP-порты игры: {(network.UdpPorts.Count == 0 ? "не найдены" : string.Join(", ", network.UdpPorts.Take(12)))}. TCP: {tcp}. Для поиска удалённого адреса требуется короткий захват пакетов во время активного игрового обмена.";
+                }
 
-                var total = internetSamples.Count + internetLoss;
-                var jitter = internetSamples.Count > 1
-                    ? internetSamples.Zip(internetSamples.Skip(1), (left, right) => Math.Abs(right - left)).Average()
-                    : 0;
-                NetworkQualityText.Text = $"{jitter:0.0} ms / {(total == 0 ? 0 : internetLoss * 100.0 / total):0.0}%";
                 await Task.Delay(1000, token);
             }
         }
@@ -171,7 +204,7 @@ public partial class MainWindow : Window
         {
             StalzoneStartButton.IsEnabled = true;
             StalzoneStopButton.IsEnabled = false;
-            if (StalzoneStatusText.Text.StartsWith("Игра обнаружена", StringComparison.Ordinal))
+            if (StalzoneStatusText.Text.StartsWith("Идёт измерение", StringComparison.Ordinal))
                 StalzoneStatusText.Text = "Мониторинг остановлен.";
         }
     }
@@ -191,6 +224,90 @@ public partial class MainWindow : Window
         }
         catch (OperationCanceledException) { throw; }
         catch { return null; }
+    }
+
+    private static async Task<(string Address, string Port)?> CaptureActiveUdpPeerAsync(
+        int processId, IReadOnlyCollection<string> localUdpPorts, CancellationToken token)
+    {
+        var pktmon = Path.Combine(Environment.SystemDirectory, "pktmon.exe");
+        if (!File.Exists(pktmon))
+            return null;
+
+        var etl = Path.Combine(Path.GetTempPath(), $"Golda-{Guid.NewGuid():N}.etl");
+        var txt = Path.Combine(Path.GetTempPath(), $"Golda-{Guid.NewGuid():N}.txt");
+        var started = false;
+        try
+        {
+            var start = await RunSystemCommandAsync(pktmon,
+                $"start --capture --comp nics --pkt-size 128 --file-name \"{etl}\" --file-size 8", token);
+            if (start.ExitCode != 0)
+                return null;
+            started = true;
+
+            await Task.Delay(TimeSpan.FromSeconds(7), token);
+            await RunSystemCommandAsync(pktmon, "stop", CancellationToken.None);
+            started = false;
+
+            var convert = await RunSystemCommandAsync(pktmon,
+                $"etl2txt \"{etl}\" --verbose 3 --out \"{txt}\"", token);
+            if (convert.ExitCode != 0 || !File.Exists(txt))
+                return null;
+
+            var portSet = new HashSet<int>(localUdpPorts.Select(p => int.TryParse(p, out var n) ? n : -1).Where(p => p > 0));
+            var peers = new Dictionary<(string Address, string Port), int>();
+            var regex = new System.Text.RegularExpressions.Regex(
+                @"(?<src>(?:\d{1,3}\.){3}\d{1,3}):(?<sport>\d+)\s*>\s*(?<dst>(?:\d{1,3}\.){3}\d{1,3}):(?<dport>\d+)",
+                System.Text.RegularExpressions.RegexOptions.Compiled);
+            foreach (var line in await File.ReadAllLinesAsync(txt, token))
+            {
+                var match = regex.Match(line);
+                if (!match.Success) continue;
+                var sourceIp = match.Groups["src"].Value;
+                var destIp = match.Groups["dst"].Value;
+                var sourcePort = int.Parse(match.Groups["sport"].Value);
+                var destPort = int.Parse(match.Groups["dport"].Value);
+                string? remoteIp = null;
+                var remotePort = 0;
+                if (portSet.Contains(sourcePort)) { remoteIp = destIp; remotePort = destPort; }
+                else if (portSet.Contains(destPort)) { remoteIp = sourceIp; remotePort = sourcePort; }
+                if (remoteIp is null || System.Net.IPAddress.IsLoopback(System.Net.IPAddress.Parse(remoteIp)) ||
+                    remoteIp.StartsWith("224.", StringComparison.Ordinal))
+                    continue;
+                var key = (remoteIp, remotePort.ToString());
+                peers[key] = peers.GetValueOrDefault(key) + 1;
+            }
+
+            return peers.OrderByDescending(p => p.Value).Select(p => ((string Address, string Port)?)(p.Key.Address, p.Key.Port)).FirstOrDefault();
+        }
+        catch (OperationCanceledException) { throw; }
+        catch { return null; }
+        finally
+        {
+            if (started)
+                try { await RunSystemCommandAsync(pktmon, "stop", CancellationToken.None); } catch { }
+            try { if (File.Exists(etl)) File.Delete(etl); } catch { }
+            try { if (File.Exists(txt)) File.Delete(txt); } catch { }
+        }
+    }
+
+    private static async Task<(int ExitCode, string Output)> RunSystemCommandAsync(
+        string executable, string arguments, CancellationToken token)
+    {
+        using var process = new Process
+        {
+            StartInfo = new ProcessStartInfo(executable, arguments)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            }
+        };
+        process.Start();
+        var stdout = process.StandardOutput.ReadToEndAsync(token);
+        var stderr = process.StandardError.ReadToEndAsync(token);
+        await process.WaitForExitAsync(token);
+        return (process.ExitCode, (await stdout) + Environment.NewLine + (await stderr));
     }
 
     private static string? GetDefaultGateway()
