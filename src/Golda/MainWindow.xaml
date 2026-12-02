@@ -192,6 +192,7 @@
             <TextBlock Text="Введи IP или доменное имя сервера, к которому подключаешься в STALZONE." FontSize="12" Foreground="#C5C8D7" Margin="0,6,0,12"/>
             <DockPanel>
               <Button x:Name="PingStartButton" Content="НАЧАТЬ ТЕСТ" Background="#704ECA" DockPanel.Dock="Right" Margin="12,0,0,0" Click="PingStart_Click"/>
+              <Button x:Name="DetectServerButton" Content="НАЙТИ СЕРВЕР" Background="#343B50" DockPanel.Dock="Right" Margin="0,0,8,0" Click="DetectServer_Click"/>
               <Button x:Name="PingStopButton" Content="ОСТАНОВИТЬ" Background="#343B50" DockPanel.Dock="Right" IsEnabled="False" Click="PingStop_Click"/>
               <TextBox x:Name="PingHostBox" Text="" Background="#202437" Foreground="#F4F2FF" BorderBrush="#454D68" BorderThickness="1" Padding="12,10" FontSize="14" VerticalContentAlignment="Center"/>
             </DockPanel>
