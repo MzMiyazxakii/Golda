@@ -2,7 +2,10 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Golda — Game Optimizer" Height="760" Width="1080" MinHeight="700" MinWidth="900"
-        Background="#0B0D14" Foreground="#F3F4FA" WindowStartupLocation="CenterScreen">
+        Foreground="#F3F4FA" WindowStartupLocation="CenterScreen">
+  <Window.Background>
+    <ImageBrush ImageSource="Assets/background.jpg" Stretch="UniformToFill"/>
+  </Window.Background>
   <Window.Resources>
     <Style TargetType="Button">
       <Setter Property="Foreground" Value="#F6F4FF"/><Setter Property="Background" Value="#29243F"/>
@@ -36,7 +39,7 @@
               </ToggleButton>
               <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
                      AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
-                <Border Background="#202437" BorderBrush="#454D68" BorderThickness="1" CornerRadius="8"
+                <Border Background="#CC202437" BorderBrush="#AA454D68" BorderThickness="1" CornerRadius="8"
                         MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
                   <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}" SnapsToDevicePixels="True">
                     <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
@@ -88,7 +91,7 @@
       <Setter Property="Margin" Value="0,10,0,0"/>
     </Style>
     <Style TargetType="TabControl">
-      <Setter Property="Background" Value="#0B0D14"/>
+      <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Padding" Value="0"/>
       <Setter Property="Template">
@@ -99,10 +102,10 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
               </Grid.RowDefinitions>
-              <Border Grid.Row="0" Background="#0B0D14" Padding="24,12,24,0">
+              <Border Grid.Row="0" Background="#660B0D14" Padding="24,12,24,0">
                 <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1"/>
               </Border>
-              <Border Grid.Row="1" Background="#0B0D14">
+              <Border Grid.Row="1" Background="Transparent">
                 <ContentPresenter x:Name="PART_SelectedContentHost"
                                   ContentSource="SelectedContent"
                                   Margin="0"
@@ -156,7 +159,7 @@
       </Setter>
     </Style>
   </Window.Resources>
-  <TabControl Background="#0B0D14" Foreground="#F3F4FA" BorderThickness="0">
+  <TabControl Background="Transparent" Foreground="#F3F4FA" BorderThickness="0">
     <TabItem Header="ОПТИМИЗАТОР">
         <Grid Margin="30">
           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -169,7 +172,7 @@
               <TextBlock x:Name="StateLabel" Text="● ОПТИМИЗАЦИЯ ВКЛЮЧЕНА" FontSize="10" FontWeight="Bold" Foreground="#75E0B1"/>
             </Border>
           </Grid>
-          <Border Grid.Row="1" Background="#151A28" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="18" Padding="20" Margin="0,24,0,18">
+          <Border Grid.Row="1" Background="#80151A28" BorderBrush="#80252B3E" BorderThickness="1" CornerRadius="18" Padding="20" Margin="0,24,0,18">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               <StackPanel>
@@ -199,7 +202,7 @@
           </Border>
           <Grid Grid.Row="2" Margin="0,0,0,18">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <Border Background="#171D2C" CornerRadius="16" Padding="17"><StackPanel>
+            <Border Background="#80171D2C" CornerRadius="16" Padding="17"><StackPanel>
               <TextBlock Text="ТЕКУЩИЙ FPS" FontSize="10" FontWeight="Bold" Foreground="#8F96B0"/>
               <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
                 <TextBlock x:Name="CurrentFps" Text="—" FontSize="34" FontWeight="Bold" Foreground="#F5F2FF"/>
