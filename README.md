@@ -32,22 +32,9 @@ dotnet publish src/Golda/Golda.csproj -c Release -r win-x64 --self-contained tru
 The GitHub Actions workflow additionally downloads the official PresentMon command-line capture tool and verifies its SHA-256 checksum before packaging it.
 
 
-## STALZONE network diagnostics
-
-The STALZONE tab can automatically look for a running STALZONE/STALCRAFT process, list its local UDP ports and established TCP peers, and continuously measure ICMP latency to the default gateway and a public connectivity target. Windows' standard UDP socket table exposes local UDP endpoints, not the remote peer; therefore Golda does not label an arbitrary address as the game server or claim that ICMP measurements represent hit registration. This diagnostics feature does not modify game packets, memory, or anti-cheat-sensitive components.
-
-
 ## Installation and automatic updates
 
 For normal use, install Golda with **Golda-Setup.exe** from the latest GitHub Release. The installed app checks GitHub Releases for updates at startup and also has a manual update button. Updates are downloaded and applied by Velopack, then Golda restarts. Running the old portable artifact directly from a folder does not support in-place auto-updates; install the setup package once. User data is kept outside the application install directory.
 
 New installable releases are published by pushing a version tag such as `v1.0.1`, or by manually running the `Release Golda installer` workflow with a semantic version.
 
-
-## STALZONE active endpoint diagnostics
-
-The STALZONE monitor now uses the built-in Windows Packet Monitor (`pktmon`) for a short 7-second capture while the game is actively exchanging UDP traffic. It correlates the game's local UDP ports (from the owning PID) with observed packet headers to identify the actual remote IP:port, then measures ICMP round-trip time, jitter, and ICMP reply ratio to that endpoint and compares it with the default gateway. The temporary ETL/text capture is deleted after extraction; Golda does not decode or store game payloads.
-
-ICMP is not the game's UDP protocol: some servers do not answer echo requests, so ICMP loss must not be interpreted as game-packet loss. If the endpoint is not captured, enter the game world and retry while traffic is flowing. The app requires administrator elevation for Packet Monitor.
-
-EXBO's official support guide recommends disabling peer-to-peer downloading in the EXBO launcher when STALZONE has high ping or connection problems. Golda reports diagnostics but does not silently change launcher settings. See https://support.exbo.games/en/help-center/articles/89/92/105/otklyucenie-peer-to-peer-zagruzki.
