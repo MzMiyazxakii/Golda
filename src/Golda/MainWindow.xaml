@@ -54,90 +54,142 @@
       <Setter Property="Margin" Value="0,10,0,0"/>
     </Style>
   </Window.Resources>
-  <Grid Margin="30">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <Grid>
-      <StackPanel>
-        <TextBlock Text="GOLDA" FontSize="30" FontWeight="Bold" Foreground="#A99AFF" />
-        <TextBlock Text="GAME OPTIMIZER  /  PERFORMANCE CONTROL" FontSize="10" Foreground="#7F849B" Margin="2,2,0,0"/>
-      </StackPanel>
-      <Border x:Name="StatePill" HorizontalAlignment="Right" VerticalAlignment="Center" Background="#18382F" CornerRadius="18" Padding="14,8">
-        <TextBlock x:Name="StateLabel" Text="● ОПТИМИЗАЦИЯ ВКЛЮЧЕНА" FontSize="10" FontWeight="Bold" Foreground="#75E0B1"/>
-      </Border>
-    </Grid>
-    <Border Grid.Row="1" Background="#151A28" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="18" Padding="20" Margin="0,24,0,18">
-      <Grid>
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+  <TabControl Background="#0B0D14" Foreground="#F3F4FA" BorderThickness="0" FontSize="12" Padding="8,4">
+    <TabItem Header="ОПТИМИЗАТОР" Background="#171D2C" Foreground="#F3F4FA">
+        <Grid Margin="30">
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <Grid>
+            <StackPanel>
+              <TextBlock Text="GOLDA" FontSize="30" FontWeight="Bold" Foreground="#A99AFF" />
+              <TextBlock Text="GAME OPTIMIZER  /  PERFORMANCE CONTROL" FontSize="10" Foreground="#7F849B" Margin="2,2,0,0"/>
+            </StackPanel>
+            <Border x:Name="StatePill" HorizontalAlignment="Right" VerticalAlignment="Center" Background="#18382F" CornerRadius="18" Padding="14,8">
+              <TextBlock x:Name="StateLabel" Text="● ОПТИМИЗАЦИЯ ВКЛЮЧЕНА" FontSize="10" FontWeight="Bold" Foreground="#75E0B1"/>
+            </Border>
+          </Grid>
+          <Border Grid.Row="1" Background="#151A28" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="18" Padding="20" Margin="0,24,0,18">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="ВЫБОР ИГРЫ" FontSize="11" FontWeight="Bold" Foreground="#8F96B0"/>
+                <TextBlock Text="Укажи приложение, которому Golda будет отдавать приоритет" FontSize="13" Foreground="#C5C8D7" Margin="0,5,0,12"/>
+                <ComboBox x:Name="GameSelector" TextElement.Foreground="#F4F2FF" Background="#202437" Foreground="#F4F2FF" BorderBrush="#454D68" BorderThickness="1" Width="500" HorizontalAlignment="Left" MaxDropDownHeight="300"
+                          SelectionChanged="GameSelector_SelectionChanged">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                      <Grid MinHeight="38">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Width="26" Height="26" CornerRadius="5" Background="#30364B" VerticalAlignment="Center">
+                          <Image Source="{Binding Icon}" Width="22" Height="22" Stretch="Uniform"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,0,0">
+                          <TextBlock Text="{Binding Name}" Foreground="#F4F2FF" FontSize="13" FontWeight="SemiBold"/>
+                          <TextBlock Text="{Binding Source}" FontSize="10" Foreground="#A0A8C0"/>
+                        </StackPanel>
+                      </Grid>
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock x:Name="GameHint" Text="В списке отображаются запущенные приложения и программы из меню установленных приложений." FontSize="11" Foreground="#7F879F" Margin="2,8,0,0"/>
+              </StackPanel>
+              <Button Grid.Column="1" Content="↻  Обновить список" VerticalAlignment="Bottom" Background="#292F43" Click="Refresh_Click"/>
+            </Grid>
+          </Border>
+          <Grid Grid.Row="2" Margin="0,0,0,18">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border Background="#171D2C" CornerRadius="16" Padding="17"><StackPanel>
+              <TextBlock Text="ТЕКУЩИЙ FPS" FontSize="10" FontWeight="Bold" Foreground="#8F96B0"/>
+              <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
+                <TextBlock x:Name="CurrentFps" Text="—" FontSize="34" FontWeight="Bold" Foreground="#F5F2FF"/>
+                <TextBlock Text=" FPS" FontSize="11" Foreground="#8F96B0" VerticalAlignment="Bottom" Margin="6,0,0,7"/>
+              </StackPanel>
+              <TextBlock x:Name="FpsSource" Text="Ожидание игры" FontSize="10" Foreground="#858CA3"/>
+            </StackPanel></Border>
+            <Border Grid.Column="2" Background="#171D2C" CornerRadius="16" Padding="17"><StackPanel>
+              <TextBlock Text="СРЕДНИЙ FPS БЕЗ" FontSize="10" FontWeight="Bold" Foreground="#8F96B0"/>
+              <TextBlock x:Name="OffAverage" Text="—" FontSize="30" FontWeight="Bold" Foreground="#D0D3E2" Margin="0,8,0,0"/>
+              <TextBlock Text="Оптимизация выключена" FontSize="10" Foreground="#858CA3"/>
+            </StackPanel></Border>
+            <Border Grid.Column="4" Background="#171D2C" CornerRadius="16" Padding="17"><StackPanel>
+              <TextBlock Text="СРЕДНИЙ FPS С" FontSize="10" FontWeight="Bold" Foreground="#8F96B0"/>
+              <TextBlock x:Name="OnAverage" Text="—" FontSize="30" FontWeight="Bold" Foreground="#A99AFF" Margin="0,8,0,0"/>
+              <TextBlock Text="Оптимизация включена" FontSize="10" Foreground="#858CA3"/>
+            </StackPanel></Border>
+          </Grid>
+          <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="0.85*"/></Grid.ColumnDefinitions>
+            <Border Background="#151A28" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="18" Padding="22"><StackPanel>
+              <TextBlock Text="УПРАВЛЕНИЕ" FontSize="11" FontWeight="Bold" Foreground="#8F96B0"/>
+              <TextBlock Text="Оптимизация выбранной игры" FontSize="20" FontWeight="SemiBold" Margin="0,9,0,4"/>
+              <TextBlock x:Name="SelectedGameText" Text="Игра не выбрана" FontSize="12" Foreground="#9299B0"/>
+              <Button x:Name="OptimizationButton" Content="ВЫКЛЮЧИТЬ ОПТИМИЗАЦИЮ" Background="#704ECA" FontSize="13" Padding="18,14" Margin="0,22,0,4" Click="Optimization_Click"/>
+              <TextBlock Text="При включении выбранная игра получает высокий приоритет, а Discord — пониженный." FontSize="11" Foreground="#8F96B0" TextWrapping="Wrap" Margin="0,9,0,0"/>
+              <CheckBox x:Name="DiscordToggle" Content="Снижать приоритет Discord во время игры" IsChecked="True" Checked="Options_Changed" Unchecked="Options_Changed"/>
+              <Button Content="Восстановить исходные приоритеты" Background="#292F43" HorizontalAlignment="Left" Margin="0,18,0,0" Click="Restore_Click"/>
+            </StackPanel></Border>
+            <Border Grid.Column="2" Background="#151A28" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="18" Padding="22"><StackPanel>
+              <TextBlock Text="РЕЗУЛЬТАТ СРАВНЕНИЯ" FontSize="11" FontWeight="Bold" Foreground="#8F96B0"/>
+              <TextBlock x:Name="DifferenceValue" Text="—" FontSize="38" FontWeight="Bold" Foreground="#A99AFF" Margin="0,14,0,0"/>
+              <TextBlock x:Name="DifferenceLabel" Text="Разница FPS" FontSize="12" Foreground="#9299B0"/>
+              <Border Background="#202638" Height="1" Margin="0,18,0,15"/>
+              <TextBlock Text="Как получить сравнение" FontSize="13" FontWeight="SemiBold"/>
+              <TextBlock Text="Поиграй некоторое время с выключенной оптимизацией, затем включи её. Golda усреднит измерения обоих режимов." FontSize="11" Foreground="#9299B0" TextWrapping="Wrap" Margin="0,7,0,0"/>
+              <TextBlock Text="Для корректности сравнивай одинаковую сцену и настройки графики." FontSize="11" Foreground="#9299B0" TextWrapping="Wrap" Margin="0,10,0,0"/>
+            </StackPanel></Border>
+          </Grid>
+          <DockPanel Grid.Row="4" Margin="2,18,2,0">
+            <TextBlock x:Name="StatusText" Text="Выбери игру и запусти её" Foreground="#9299B0" FontSize="11" VerticalAlignment="Center"/>
+            <TextBlock DockPanel.Dock="Right" Text="GOLDA  •  WINDOWS" Foreground="#555D75" FontSize="10" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Grid>
+    </TabItem>
+    <TabItem Header="STALZONE" Background="#171D2C" Foreground="#F3F4FA">
+      <Grid Margin="30">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
         <StackPanel>
-          <TextBlock Text="ВЫБОР ИГРЫ" FontSize="11" FontWeight="Bold" Foreground="#8F96B0"/>
-          <TextBlock Text="Укажи приложение, которому Golda будет отдавать приоритет" FontSize="13" Foreground="#C5C8D7" Margin="0,5,0,12"/>
-          <ComboBox x:Name="GameSelector" Width="500" HorizontalAlignment="Left" MaxDropDownHeight="300"
-                    SelectionChanged="GameSelector_SelectionChanged">
-            <ComboBox.ItemTemplate>
-              <DataTemplate>
-                <Grid MinHeight="38">
-                  <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                  <Border Width="26" Height="26" CornerRadius="5" Background="#30364B" VerticalAlignment="Center">
-                    <Image Source="{Binding Icon}" Width="22" Height="22" Stretch="Uniform"/>
-                  </Border>
-                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,0,0">
-                    <TextBlock Text="{Binding Name}" Foreground="#F4F2FF" FontSize="13" FontWeight="SemiBold"/>
-                    <TextBlock Text="{Binding Source}" FontSize="10" Foreground="#A0A8C0"/>
-                  </StackPanel>
-                </Grid>
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-          <TextBlock x:Name="GameHint" Text="В списке отображаются запущенные приложения и программы из меню установленных приложений." FontSize="11" Foreground="#7F879F" Margin="2,8,0,0"/>
+          <TextBlock Text="STALZONE · СЕТЕВАЯ ДИАГНОСТИКА" FontSize="24" FontWeight="Bold" Foreground="#A99AFF"/>
+          <TextBlock Text="Проверка стабильности соединения до выбранного узла" FontSize="12" Foreground="#9299B0" Margin="0,6,0,0"/>
         </StackPanel>
-        <Button Grid.Column="1" Content="↻  Обновить список" VerticalAlignment="Bottom" Background="#292F43" Click="Refresh_Click"/>
+        <Border Grid.Row="1" Background="#151A28" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="16" Padding="20" Margin="0,24,0,18">
+          <StackPanel>
+            <TextBlock Text="АДРЕС СЕРВЕРА" FontSize="11" FontWeight="Bold" Foreground="#8F96B0"/>
+            <TextBlock Text="Введи IP или доменное имя сервера, к которому подключаешься в STALZONE." FontSize="12" Foreground="#C5C8D7" Margin="0,6,0,12"/>
+            <DockPanel>
+              <Button x:Name="PingStartButton" Content="НАЧАТЬ ТЕСТ" Background="#704ECA" DockPanel.Dock="Right" Margin="12,0,0,0" Click="PingStart_Click"/>
+              <Button x:Name="PingStopButton" Content="ОСТАНОВИТЬ" Background="#343B50" DockPanel.Dock="Right" IsEnabled="False" Click="PingStop_Click"/>
+              <TextBox x:Name="PingHostBox" Text="" Background="#202437" Foreground="#F4F2FF" BorderBrush="#454D68" BorderThickness="1" Padding="12,10" FontSize="14" VerticalContentAlignment="Center"/>
+            </DockPanel>
+            <TextBlock Text="Тест использует ICMP (обычный ping). Он показывает качество маршрута, но не измеряет напрямую задержку игровых UDP-пакетов." FontSize="11" Foreground="#858CA3" TextWrapping="Wrap" Margin="2,10,0,0"/>
+          </StackPanel>
+        </Border>
+        <Grid Grid.Row="2" Margin="0,0,0,18">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Border Background="#171D2C" CornerRadius="15" Padding="18"><StackPanel>
+            <TextBlock Text="СРЕДНИЙ PING" FontSize="10" FontWeight="Bold" Foreground="#8F96B0"/>
+            <TextBlock x:Name="PingAverageText" Text="—" FontSize="32" FontWeight="Bold" Foreground="#F5F2FF" Margin="0,8,0,0"/>
+            <TextBlock Text="мс" FontSize="11" Foreground="#9299B0"/>
+          </StackPanel></Border>
+          <Border Grid.Column="2" Background="#171D2C" CornerRadius="15" Padding="18"><StackPanel>
+            <TextBlock Text="JITTER" FontSize="10" FontWeight="Bold" Foreground="#8F96B0"/>
+            <TextBlock x:Name="PingJitterText" Text="—" FontSize="32" FontWeight="Bold" Foreground="#A99AFF" Margin="0,8,0,0"/>
+            <TextBlock Text="среднее изменение, мс" FontSize="11" Foreground="#9299B0"/>
+          </StackPanel></Border>
+          <Border Grid.Column="4" Background="#171D2C" CornerRadius="15" Padding="18"><StackPanel>
+            <TextBlock Text="ПОТЕРИ ПАКЕТОВ" FontSize="10" FontWeight="Bold" Foreground="#8F96B0"/>
+            <TextBlock x:Name="PingLossText" Text="—" FontSize="32" FontWeight="Bold" Foreground="#F5F2FF" Margin="0,8,0,0"/>
+            <TextBlock Text="из ICMP-проверок" FontSize="11" Foreground="#9299B0"/>
+          </StackPanel></Border>
+        </Grid>
+        <Border Grid.Row="3" Background="#151A28" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="16" Padding="20">
+          <StackPanel>
+            <TextBlock Text="СОСТОЯНИЕ СОЕДИНЕНИЯ" FontSize="11" FontWeight="Bold" Foreground="#8F96B0"/>
+            <TextBlock x:Name="PingStatusText" Text="Укажи адрес сервера и запусти тест." FontSize="14" Foreground="#D8D9E7" Margin="0,12,0,8"/>
+            <TextBlock x:Name="PingDetailsText" Text="Будет выполнено 30 проверок с интервалом 1 секунда." FontSize="11" Foreground="#9299B0" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Border>
       </Grid>
-    </Border>
-    <Grid Grid.Row="2" Margin="0,0,0,18">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border Background="#171D2C" CornerRadius="16" Padding="17"><StackPanel>
-        <TextBlock Text="ТЕКУЩИЙ FPS" FontSize="10" FontWeight="Bold" Foreground="#8F96B0"/>
-        <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
-          <TextBlock x:Name="CurrentFps" Text="—" FontSize="34" FontWeight="Bold" Foreground="#F5F2FF"/>
-          <TextBlock Text=" FPS" FontSize="11" Foreground="#8F96B0" VerticalAlignment="Bottom" Margin="6,0,0,7"/>
-        </StackPanel>
-        <TextBlock x:Name="FpsSource" Text="Ожидание игры" FontSize="10" Foreground="#858CA3"/>
-      </StackPanel></Border>
-      <Border Grid.Column="2" Background="#171D2C" CornerRadius="16" Padding="17"><StackPanel>
-        <TextBlock Text="СРЕДНИЙ FPS БЕЗ" FontSize="10" FontWeight="Bold" Foreground="#8F96B0"/>
-        <TextBlock x:Name="OffAverage" Text="—" FontSize="30" FontWeight="Bold" Foreground="#D0D3E2" Margin="0,8,0,0"/>
-        <TextBlock Text="Оптимизация выключена" FontSize="10" Foreground="#858CA3"/>
-      </StackPanel></Border>
-      <Border Grid.Column="4" Background="#171D2C" CornerRadius="16" Padding="17"><StackPanel>
-        <TextBlock Text="СРЕДНИЙ FPS С" FontSize="10" FontWeight="Bold" Foreground="#8F96B0"/>
-        <TextBlock x:Name="OnAverage" Text="—" FontSize="30" FontWeight="Bold" Foreground="#A99AFF" Margin="0,8,0,0"/>
-        <TextBlock Text="Оптимизация включена" FontSize="10" Foreground="#858CA3"/>
-      </StackPanel></Border>
-    </Grid>
-    <Grid Grid.Row="3">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="0.85*"/></Grid.ColumnDefinitions>
-      <Border Background="#151A28" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="18" Padding="22"><StackPanel>
-        <TextBlock Text="УПРАВЛЕНИЕ" FontSize="11" FontWeight="Bold" Foreground="#8F96B0"/>
-        <TextBlock Text="Оптимизация выбранной игры" FontSize="20" FontWeight="SemiBold" Margin="0,9,0,4"/>
-        <TextBlock x:Name="SelectedGameText" Text="Игра не выбрана" FontSize="12" Foreground="#9299B0"/>
-        <Button x:Name="OptimizationButton" Content="ВЫКЛЮЧИТЬ ОПТИМИЗАЦИЮ" Background="#704ECA" FontSize="13" Padding="18,14" Margin="0,22,0,4" Click="Optimization_Click"/>
-        <TextBlock Text="При включении выбранная игра получает высокий приоритет, а Discord — пониженный." FontSize="11" Foreground="#8F96B0" TextWrapping="Wrap" Margin="0,9,0,0"/>
-        <CheckBox x:Name="DiscordToggle" Content="Снижать приоритет Discord во время игры" IsChecked="True" Checked="Options_Changed" Unchecked="Options_Changed"/>
-        <Button Content="Восстановить исходные приоритеты" Background="#292F43" HorizontalAlignment="Left" Margin="0,18,0,0" Click="Restore_Click"/>
-      </StackPanel></Border>
-      <Border Grid.Column="2" Background="#151A28" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="18" Padding="22"><StackPanel>
-        <TextBlock Text="РЕЗУЛЬТАТ СРАВНЕНИЯ" FontSize="11" FontWeight="Bold" Foreground="#8F96B0"/>
-        <TextBlock x:Name="DifferenceValue" Text="—" FontSize="38" FontWeight="Bold" Foreground="#A99AFF" Margin="0,14,0,0"/>
-        <TextBlock x:Name="DifferenceLabel" Text="Разница FPS" FontSize="12" Foreground="#9299B0"/>
-        <Border Background="#202638" Height="1" Margin="0,18,0,15"/>
-        <TextBlock Text="Как получить сравнение" FontSize="13" FontWeight="SemiBold"/>
-        <TextBlock Text="Поиграй некоторое время с выключенной оптимизацией, затем включи её. Golda усреднит измерения обоих режимов." FontSize="11" Foreground="#9299B0" TextWrapping="Wrap" Margin="0,7,0,0"/>
-        <TextBlock Text="Для корректности сравнивай одинаковую сцену и настройки графики." FontSize="11" Foreground="#9299B0" TextWrapping="Wrap" Margin="0,10,0,0"/>
-      </StackPanel></Border>
-    </Grid>
-    <DockPanel Grid.Row="4" Margin="2,18,2,0">
-      <TextBlock x:Name="StatusText" Text="Выбери игру и запусти её" Foreground="#9299B0" FontSize="11" VerticalAlignment="Center"/>
-      <TextBlock DockPanel.Dock="Right" Text="GOLDA  •  WINDOWS" Foreground="#555D75" FontSize="10" VerticalAlignment="Center"/>
-    </DockPanel>
-  </Grid>
+    </TabItem>
+  </TabControl>
 </Window>
