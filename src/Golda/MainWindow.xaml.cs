@@ -69,6 +69,8 @@ public partial class MainWindow : Window
 
     private void Options_Changed(object sender, RoutedEventArgs e)
     {
+        if (sender is CheckBox option && option.IsChecked == false)
+            _optimizer.RestoreAll();
         if (!_optimizationEnabled || SelectedGame is null) return;
         UpdateSelectedGame();
     }
@@ -76,7 +78,9 @@ public partial class MainWindow : Window
     private void Restore_Click(object sender, RoutedEventArgs e)
     {
         _optimizer.RestoreAll();
-        StatusText.Text = "Исходные приоритеты восстановлены. Оптимизация остаётся в текущем положении.";
+        _optimizationEnabled = false;
+        UpdateOptimizationUi();
+        StatusText.Text = "Исходные приоритеты восстановлены. Оптимизация выключена.";
         UpdateSelectedGame();
     }
 
