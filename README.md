@@ -35,3 +35,10 @@ The GitHub Actions workflow additionally downloads the official PresentMon comma
 ## STALZONE network diagnostics
 
 The STALZONE tab can automatically look for a running STALZONE/STALCRAFT process, list its local UDP ports and established TCP peers, and continuously measure ICMP latency to the default gateway and a public connectivity target. Windows' standard UDP socket table exposes local UDP endpoints, not the remote peer; therefore Golda does not label an arbitrary address as the game server or claim that ICMP measurements represent hit registration. This diagnostics feature does not modify game packets, memory, or anti-cheat-sensitive components.
+
+
+## Installation and automatic updates
+
+For normal use, install Golda with **Golda-Setup.exe** from the latest GitHub Release. The installed app checks GitHub Releases for updates at startup and also has a manual update button. Updates are downloaded and applied by Velopack, then Golda restarts. Running the old portable artifact directly from a folder does not support in-place auto-updates; install the setup package once. User data is kept outside the application install directory.
+
+New installable releases are published by pushing a version tag such as `v1.0.1`, or by manually running the `Release Golda installer` workflow with a semantic version.
