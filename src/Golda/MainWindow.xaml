@@ -87,9 +87,77 @@
       <Setter Property="Foreground" Value="#D8D9E7"/><Setter Property="FontSize" Value="13"/>
       <Setter Property="Margin" Value="0,10,0,0"/>
     </Style>
+    <Style TargetType="TabControl">
+      <Setter Property="Background" Value="#0B0D14"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabControl">
+            <Grid KeyboardNavigation.TabNavigation="Local">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+              <Border Grid.Row="0" Background="#0B0D14" Padding="24,12,24,0">
+                <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1"/>
+              </Border>
+              <Border Grid.Row="1" Background="#0B0D14">
+                <ContentPresenter x:Name="PART_SelectedContentHost"
+                                  ContentSource="SelectedContent"
+                                  Margin="0"
+                                  KeyboardNavigation.DirectionalNavigation="Contained"/>
+              </Border>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="TabItem">
+      <Setter Property="Foreground" Value="#A7AEC4"/>
+      <Setter Property="Background" Value="#171D2C"/>
+      <Setter Property="Padding" Value="22,13"/>
+      <Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="TabSurface" Background="{TemplateBinding Background}"
+                    BorderBrush="#252B3E" BorderThickness="1" CornerRadius="10,10,0,0"
+                    Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+              <ContentPresenter ContentSource="Header" HorizontalAlignment="Center"
+                                VerticalAlignment="Center" RecognizesAccessKey="True"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="TabSurface" Property="Background" Value="#292342"/>
+                <Setter TargetName="TabSurface" Property="BorderBrush" Value="#765FD0"/>
+                <Setter TargetName="TabSurface" Property="BorderThickness" Value="1,1,1,3"/>
+                <Setter Property="Foreground" Value="#D8CEFF"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="TabSurface" Property="Background" Value="#242B40"/>
+                <Setter Property="Foreground" Value="#F3F4FA"/>
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="TabSurface" Property="Background" Value="#292342"/>
+                <Setter TargetName="TabSurface" Property="BorderBrush" Value="#765FD0"/>
+                <Setter TargetName="TabSurface" Property="BorderThickness" Value="1,1,1,3"/>
+                <Setter Property="Foreground" Value="#D8CEFF"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.5"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </Window.Resources>
-  <TabControl Background="#0B0D14" Foreground="#F3F4FA" BorderThickness="0" FontSize="12" Padding="8,4">
-    <TabItem Header="ОПТИМИЗАТОР" Background="#171D2C" Foreground="#F3F4FA">
+  <TabControl Background="#0B0D14" Foreground="#F3F4FA" BorderThickness="0">
+    <TabItem Header="ОПТИМИЗАТОР">
         <Grid Margin="30">
           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <Grid>
@@ -177,7 +245,7 @@
           </DockPanel>
         </Grid>
     </TabItem>
-    <TabItem Header="STALZONE" Background="#171D2C" Foreground="#F3F4FA">
+    <TabItem Header="STALZONE">
       <Grid Margin="30">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
