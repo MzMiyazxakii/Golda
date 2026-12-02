@@ -11,5 +11,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Velopack" Version="1.2.161" />
+    <Resource Include="Assets\background.jpg" />
   </ItemGroup>
 </Project>
